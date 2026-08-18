@@ -1,6 +1,6 @@
 import json
 import os
-from fastapi import FastAPI
+from fastapi import FastAPI, Depends, HTTPException, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from dotenv import load_dotenv
@@ -16,6 +16,8 @@ from fastapi import UploadFile, File
 import pytesseract
 from PIL import Image
 import io
+from auth import hash_password, verify_password, create_access_token, get_current_user
+from models import User
 
 
 load_dotenv()
@@ -85,7 +87,52 @@ Respond ONLY in valid JSON, with no markdown formatting, no code fences, and no 
   "recommendations": ["<short actionable tip>", "..."]
 }
 """
+class RegisterInput(BaseModel):
+    email: str
+    password: str
 
+
+class LoginInput(BaseModel):
+    email: str
+    password: str
+
+
+@app.post("/register")
+def register(data: RegisterInput, db: Session = Depends(get_db)):
+    existing = db.query(User).filter(User.email == data.email).first()
+    if existing:
+        raise HTTPException(status_code=400, detail="Email already registered")
+
+    new_user = User(
+        email=data.email,
+        hashed_password=hash_password(data.password),
+    )
+    db.add(new_user)
+    db.commit()
+    db.refresh(new_user)
+
+    token = create_access_token({"sub": str(new_user.id)})
+
+    return {"access_token": token, "token_type": "bearer", "email": new_user.email}
+
+
+@app.post("/login")
+def login(data: LoginInput, db: Session = Depends(get_db)):
+    user = db.query(User).filter(User.email == data.email).first()
+
+    if not user or not verify_password(data.password, user.hashed_password):
+        raise HTTPException(status_code=401, detail="Incorrect email or password")
+
+    token = create_access_token({"sub": str(user.id)})
+
+    return {"access_token": token, "token_type": "bearer", "email": user.email}
+
+
+@app.get("/me")
+def get_me(current_user: User = Depends(get_current_user)):
+    if current_user is None:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    return {"id": current_user.id, "email": current_user.email}                               
 
 @app.get("/")
 def root():

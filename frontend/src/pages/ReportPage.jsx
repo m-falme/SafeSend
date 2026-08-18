@@ -1,4 +1,6 @@
 import { useState } from "react";
+import axios from "axios";
+import ScreenshotUpload from "../components/ScreenshotUpload";
 
 function ReportPage() {
   const [formData, setFormData] = useState({
@@ -10,14 +12,34 @@ function ReportPage() {
     what_happened: "",
   });
   const [submitted, setSubmitted] = useState(false);
+  const [extractedText, setExtractedText] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState(null);
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    setSubmitted(true);
+    setSubmitting(true);
+    setErrorMsg(null);
+
+    try {
+      const payload = {
+        ...formData,
+        what_happened: extractedText
+          ? `${formData.what_happened}\n\n[From screenshot]: ${extractedText}`
+          : formData.what_happened,
+      };
+      await axios.post("http://127.0.0.1:8000/report", payload);
+      setSubmitted(true);
+    } catch (err) {
+      console.error(err);
+      setErrorMsg("Failed to submit report. Check the backend is running.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   if (submitted) {
@@ -38,7 +60,18 @@ function ReportPage() {
             Thank you. This helps protect the next person from the same seller.
           </p>
           <button
-            onClick={() => setSubmitted(false)}
+            onClick={() => {
+              setSubmitted(false);
+              setFormData({
+                till_number: "",
+                phone_number: "",
+                instagram_handle: "",
+                business_name: "",
+                pickup_location: "",
+                what_happened: "",
+              });
+              setExtractedText("");
+            }}
             style={{
               background: "var(--amber)",
               color: "#0B0D10",
@@ -83,8 +116,13 @@ function ReportPage() {
           <textarea name="what_happened" value={formData.what_happened} onChange={handleChange} rows={4} placeholder="Describe what happened, as clearly as you can" />
         </Field>
 
+        <Field label="Screenshot evidence (optional)">
+          <ScreenshotUpload onTextExtracted={(text) => setExtractedText(text)} />
+        </Field>
+
         <button
           type="submit"
+          disabled={submitting}
           style={{
             marginTop: "8px",
             background: "var(--amber)",
@@ -94,10 +132,13 @@ function ReportPage() {
             padding: "14px",
             fontSize: "15px",
             fontWeight: 600,
+            opacity: submitting ? 0.6 : 1,
           }}
         >
-          Submit Report
+          {submitting ? "Submitting..." : "Submit Report"}
         </button>
+
+        {errorMsg && <p style={{ color: "var(--risk)", fontSize: "13px" }}>{errorMsg}</p>}
       </form>
     </div>
   );

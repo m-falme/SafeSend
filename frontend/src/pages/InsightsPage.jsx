@@ -1,40 +1,35 @@
-const CASES = [
-  { id: 1, till: "445566", business: "Budget Electronics Kenya", risk: "high" },
-  { id: 2, till: "445566", business: "Budget Electronics Kenya", risk: "high" },
-  { id: 3, till: "112233", business: "Laptop Deals Nairobi", risk: "medium" },
-  { id: 4, till: "998877", business: "PhoneCase Hub", risk: "high" },
-  { id: 5, till: "556644", business: "Genuine Gadgets Kenya", risk: "high" },
-  { id: 6, till: "223344", business: "Sneaker Empire", risk: "clean" },
-  { id: 7, till: "445566", business: "Budget Electronics Kenya", risk: "high" },
-  { id: 8, till: "667788", business: "Campus Gadgets", risk: "clean" },
-  { id: 9, till: "334455", business: "Nairobi Fashion Hub", risk: "medium" },
-  { id: 10, till: "445566", business: "Budget Electronics Kenya", risk: "high" },
-  { id: 11, till: "889900", business: "Home Decor Kenya", risk: "clean" },
-  { id: 12, till: "112233", business: "Laptop Deals Nairobi", risk: "medium" },
-  { id: 13, till: "776655", business: "Kitchenware Deals", risk: "clean" },
-  { id: 14, till: "445566", business: "Budget Electronics Kenya", risk: "high" },
-  { id: 15, till: "990011", business: "Baby Essentials Kenya", risk: "clean" },
-  { id: 16, till: "223399", business: "Budget Electronics Kenya", risk: "medium" },
-];
+import { useState, useEffect } from "react";
+import axios from "axios";
 
 function InsightsPage() {
-  const total = CASES.length;
-  const high = CASES.filter((c) => c.risk === "high").length;
-  const medium = CASES.filter((c) => c.risk === "medium").length;
-  const clean = CASES.filter((c) => c.risk === "clean").length;
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
 
-  const tillCounts = {};
-  CASES.forEach((c) => {
-    tillCounts[c.till] = (tillCounts[c.till] || 0) + 1;
-  });
-  const mostReported = Object.entries(tillCounts)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 5);
+  useEffect(() => {
+    axios
+      .get("http://127.0.0.1:8000/insights")
+      .then((res) => setData(res.data))
+      .catch((err) => console.error(err))
+      .finally(() => setLoading(false));
+  }, []);
 
-  const tillToBusiness = {};
-  CASES.forEach((c) => {
-    tillToBusiness[c.till] = c.business;
-  });
+  if (loading) {
+    return (
+      <div style={{ padding: "32px 40px" }}>
+        <p style={{ color: "var(--text-muted)" }}>Loading insights...</p>
+      </div>
+    );
+  }
+
+  if (!data) {
+    return (
+      <div style={{ padding: "32px 40px" }}>
+        <p style={{ color: "var(--risk)" }}>Could not load insights. Check the backend is running.</p>
+      </div>
+    );
+  }
+
+  const { total_reports, unique_sellers, confidence, risk_distribution, most_reported } = data;
 
   return (
     <div style={{ padding: "32px 40px", maxWidth: "820px" }}>
@@ -44,9 +39,9 @@ function InsightsPage() {
       </p>
 
       <div style={{ display: "flex", gap: "16px", marginBottom: "32px", flexWrap: "wrap" }}>
-        <StatCard label="Total Reports" value={total} />
-        <StatCard label="Unique Sellers Flagged" value={Object.keys(tillCounts).length} />
-        <StatCard label="Confidence" value={total > 10 ? "High" : "Medium"} accent="var(--amber)" />
+        <StatCard label="Total Reports" value={total_reports} />
+        <StatCard label="Unique Sellers Flagged" value={unique_sellers} />
+        <StatCard label="Confidence" value={confidence} accent="var(--amber)" />
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "20px" }}>
@@ -61,9 +56,10 @@ function InsightsPage() {
           <h3 style={{ fontSize: "14px", marginBottom: "16px", color: "var(--text-muted)" }}>
             RISK DISTRIBUTION
           </h3>
-          <RiskBar label="High Risk" count={high} total={total} color="var(--risk)" />
-          <RiskBar label="Medium Risk" count={medium} total={total} color="var(--amber)" />
-          <RiskBar label="Clean Record" count={clean} total={total} color="var(--clear)" />
+          <RiskBar label="High Risk" count={risk_distribution.high} total={total_reports} color="var(--risk)" />
+          <RiskBar label="Medium Risk" count={risk_distribution.medium} total={total_reports} color="var(--amber)" />
+          <RiskBar label="Clean Record" count={risk_distribution.clean} total={total_reports} color="var(--clear)" />
+          <RiskBar label="Unverified" count={risk_distribution.unverified} total={total_reports} color="var(--text-muted)" />
         </div>
 
         <div
@@ -77,9 +73,12 @@ function InsightsPage() {
           <h3 style={{ fontSize: "14px", marginBottom: "16px", color: "var(--text-muted)" }}>
             MOST REPORTED TILLS
           </h3>
-          {mostReported.map(([till, count]) => (
+          {most_reported.length === 0 && (
+            <p style={{ fontSize: "13px", color: "var(--text-muted)" }}>No data yet.</p>
+          )}
+          {most_reported.map((item) => (
             <div
-              key={till}
+              key={item.till}
               style={{
                 display: "flex",
                 justifyContent: "space-between",
@@ -89,8 +88,8 @@ function InsightsPage() {
               }}
             >
               <div>
-                <div className="mono" style={{ fontSize: "13px" }}>{till}</div>
-                <div style={{ fontSize: "11px", color: "var(--text-muted)" }}>{tillToBusiness[till]}</div>
+                <div className="mono" style={{ fontSize: "13px" }}>{item.till}</div>
+                <div style={{ fontSize: "11px", color: "var(--text-muted)" }}>{item.business}</div>
               </div>
               <div
                 className="mono"
@@ -102,7 +101,7 @@ function InsightsPage() {
                   borderRadius: "999px",
                 }}
               >
-                {count} reports
+                {item.count} reports
               </div>
             </div>
           ))}

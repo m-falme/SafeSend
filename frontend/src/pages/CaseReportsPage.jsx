@@ -1,15 +1,5 @@
-import { useState } from "react";
-
-const CASES = [
-  { id: 1, till: "445566", handle: "@budget_electronics_ke", business: "Budget Electronics Kenya", location: "Nairobi CBD", risk: "high", summary: "Buyer paid deposit via till 445566, seller stopped responding after payment confirmed, no delivery made." },
-  { id: 2, till: "445566", handle: "@budget_electronics_ke", business: "Budget Electronics Kenya", location: "Nairobi CBD", risk: "high", summary: "Second buyer reports same till number 445566 used, seller pushed urgency, disappeared after payment." },
-  { id: 3, till: "112233", handle: "@laptop_deals_nairobi", business: "Laptop Deals Nairobi", location: "Westlands, Sarit Centre", risk: "medium", summary: "Same phone number as report 1, different business name, asked for full payment before any viewing." },
-  { id: 4, till: "998877", handle: "@phonecase_hub254", business: "PhoneCase Hub", location: "Nairobi CBD", risk: "high", summary: "Buyer paid deposit, delivery never arrived, seller blocked number after payment." },
-  { id: 6, till: "223344", handle: "@sneaker_empire_nbo", business: "Sneaker Empire", location: "Ngara, Nairobi", risk: "clean", summary: "No complaints on file, buyer confirmed legitimate meet-up and inspection before payment." },
-  { id: 11, till: "889900", handle: "@homedecor_kenya", business: "Home Decor Kenya", location: "Kilimani, Nairobi", risk: "clean", summary: "No prior complaints, verified physical shop location, buyer confirmed successful purchase." },
-  { id: 13, till: "776655", handle: "@kitchenware_deals254", business: "Kitchenware Deals", location: "Ngong Road, Nairobi", risk: "clean", summary: "Clean record, several buyers confirmed smooth transactions, no deposit requested." },
-  { id: 15, till: "990011", handle: "@baby_essentials_ke", business: "Baby Essentials Kenya", location: "Rongai, Kajiado", risk: "clean", summary: "No complaints, seller responsive and transparent, buyer rated transaction as trustworthy." },
-];
+import { useState, useEffect } from "react";
+import axios from "axios";
 
 const FILTERS = [
   { key: "all", label: "All cases" },
@@ -22,19 +12,31 @@ const RISK_COLOR = {
   high: "var(--risk)",
   medium: "var(--amber)",
   clean: "var(--clear)",
+  unverified: "var(--text-muted)",
 };
 
 const RISK_LABEL = {
   high: "High Risk",
   medium: "Medium Risk",
   clean: "Clean Record",
+  unverified: "Unverified",
 };
 
 function CaseReportsPage() {
   const [activeFilter, setActiveFilter] = useState("all");
+  const [cases, setCases] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    axios
+      .get("http://127.0.0.1:8000/cases")
+      .then((res) => setCases(res.data))
+      .catch((err) => console.error(err))
+      .finally(() => setLoading(false));
+  }, []);
 
   const filteredCases =
-    activeFilter === "all" ? CASES : CASES.filter((c) => c.risk === activeFilter);
+    activeFilter === "all" ? cases : cases.filter((c) => c.risk === activeFilter);
 
   return (
     <div style={{ padding: "32px 40px" }}>
@@ -63,6 +65,8 @@ function CaseReportsPage() {
         ))}
       </div>
 
+      {loading && <p style={{ color: "var(--text-muted)" }}>Loading cases...</p>}
+
       <div
         style={{
           display: "grid",
@@ -86,18 +90,20 @@ function CaseReportsPage() {
                   width: "8px",
                   height: "8px",
                   borderRadius: "50%",
-                  background: RISK_COLOR[c.risk],
+                  background: RISK_COLOR[c.risk] || "var(--text-muted)",
                   display: "inline-block",
                 }}
               />
-              <span className="mono" style={{ fontSize: "11px", color: RISK_COLOR[c.risk] }}>
-                {RISK_LABEL[c.risk]}
+              <span className="mono" style={{ fontSize: "11px", color: RISK_COLOR[c.risk] || "var(--text-muted)" }}>
+                {RISK_LABEL[c.risk] || "Unverified"}
               </span>
             </div>
 
-            <div style={{ fontWeight: 600, fontSize: "15px", marginBottom: "2px" }}>{c.business}</div>
+            <div style={{ fontWeight: 600, fontSize: "15px", marginBottom: "2px" }}>
+              {c.business || "Unknown business"}
+            </div>
             <div className="mono" style={{ fontSize: "12px", color: "var(--text-muted)", marginBottom: "10px" }}>
-              {c.handle} · Till {c.till}
+              {c.handle || "no handle"} · Till {c.till || "N/A"}
             </div>
 
             <p style={{ fontSize: "13px", color: "var(--text-muted)", lineHeight: 1.5, marginBottom: "10px" }}>
@@ -105,7 +111,7 @@ function CaseReportsPage() {
             </p>
 
             <div className="mono" style={{ fontSize: "11px", color: "var(--text-muted)" }}>
-              📍 {c.location}
+              📍 {c.location || "Unknown location"}
             </div>
           </div>
         ))}

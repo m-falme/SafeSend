@@ -7,6 +7,15 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 
+from sqlalchemy.orm import Session
+from fastapi import Depends
+from database import get_db
+from models import Seller, Report
+
+from fastapi import UploadFile, File
+import pytesseract
+from PIL import Image
+import io
 
 
 load_dotenv()
@@ -22,8 +31,23 @@ app.add_middleware(
 
 client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
 
-with open("mock_data.json", "r") as f:
-    MOCK_DATA = json.load(f)
+def load_all_reports(db: Session):
+    """Fetch all sellers + their reports from Postgres, shaped like the old mock data."""
+    sellers = db.query(Seller).all()
+    records = []
+    for seller in sellers:
+        for report in seller.reports:
+            records.append({
+                "id": report.id,
+                "till_number": seller.till_number,
+                "phone_number": seller.phone_number,
+                "instagram_handle": seller.instagram_handle,
+                "business_name": seller.business_name,
+                "pickup_location": seller.pickup_location,
+                "chat_excerpt": report.chat_excerpt,
+                "report_description": report.description,
+            })
+    return records
 
 
 class EvidenceInput(BaseModel):
@@ -69,7 +93,7 @@ def root():
 
 
 @app.post("/analyze")
-def analyze_evidence(evidence: EvidenceInput):
+def analyze_evidence(evidence: EvidenceInput, db: Session = Depends(get_db)):
     user_evidence_text = f"""
 Submitted Evidence:
 - Phone number: {evidence.phone_number or "not provided"}
@@ -81,7 +105,8 @@ Submitted Evidence:
 - Chat excerpt: {evidence.chat_text or "not provided"}
 """
 
-    historical_data_text = json.dumps(MOCK_DATA, indent=2)
+    all_reports = load_all_reports(db)
+    historical_data_text = json.dumps(all_reports, indent=2)
 
     full_prompt = f"""{user_evidence_text}
 
@@ -122,10 +147,124 @@ Analyze the submitted evidence against the historical reports and respond in the
 
 
 @app.get("/stats")
-def community_stats():
-    unique_contributors = len(set(r["phone_number"] for r in MOCK_DATA))
+def community_stats(db: Session = Depends(get_db)):
+    total_reports = db.query(Report).count()
+    total_sellers = db.query(Seller).count()
     return {
-        "total_reports": len(MOCK_DATA),
-        "unique_contributors": unique_contributors,
-        "confidence": "High" if len(MOCK_DATA) > 10 else "Medium",
+        "total_reports": total_reports,
+        "unique_contributors": total_sellers,
+        "confidence": "High" if total_reports > 10 else "Medium",
     }
+
+class ReportInput(BaseModel):
+    till_number: str = ""
+    phone_number: str = ""
+    instagram_handle: str = ""
+    business_name: str = ""
+    pickup_location: str = ""
+    what_happened: str = ""
+
+@app.get("/cases")
+def get_cases(db: Session = Depends(get_db)):
+    reports = db.query(Report).all()
+    result = []
+    for report in reports:
+        seller = report.seller
+        result.append({
+            "id": report.id,
+            "till": seller.till_number if seller else None,
+            "handle": seller.instagram_handle if seller else None,
+            "business": seller.business_name if seller else None,
+            "location": seller.pickup_location if seller else None,
+            "summary": report.description,
+            "risk": report.risk_level,
+        })
+    return result
+
+
+@app.get("/insights")
+def get_insights(db: Session = Depends(get_db)):
+    reports = db.query(Report).all()
+    total = len(reports)
+
+    risk_counts = {"high": 0, "medium": 0, "clean": 0, "unverified": 0}
+    till_counts = {}
+    till_to_business = {}
+
+    for r in reports:
+        level = (r.risk_level or "unverified").lower()
+        if level in risk_counts:
+            risk_counts[level] += 1
+        if r.seller and r.seller.till_number:
+            till = r.seller.till_number
+            till_counts[till] = till_counts.get(till, 0) + 1
+            till_to_business[till] = r.seller.business_name
+
+    most_reported = sorted(till_counts.items(), key=lambda x: x[1], reverse=True)[:5]
+    most_reported_list = [
+        {"till": till, "business": till_to_business.get(till), "count": count}
+        for till, count in most_reported
+    ]
+
+    unique_sellers = db.query(Seller).count()
+
+    return {
+        "total_reports": total,
+        "unique_sellers": unique_sellers,
+        "confidence": "High" if total > 10 else "Medium",
+        "risk_distribution": risk_counts,
+        "most_reported": most_reported_list,
+    }
+
+@app.post("/report")
+def submit_report(report_data: ReportInput, db: Session = Depends(get_db)):
+    seller = None
+
+    if report_data.till_number:
+        seller = db.query(Seller).filter(Seller.till_number == report_data.till_number).first()
+
+    if not seller and report_data.phone_number:
+        seller = db.query(Seller).filter(Seller.phone_number == report_data.phone_number).first()
+
+    if not seller:
+        seller = Seller(
+            till_number=report_data.till_number or None,
+            phone_number=report_data.phone_number or None,
+            instagram_handle=report_data.instagram_handle or None,
+            business_name=report_data.business_name or None,
+            pickup_location=report_data.pickup_location or None,
+        )
+        db.add(seller)
+        db.flush()
+
+    new_report = Report(
+        seller_id=seller.id,
+        description=report_data.what_happened,
+        chat_excerpt=None,
+        risk_level="unverified",
+    )
+    db.add(new_report)
+    db.commit()
+    db.refresh(new_report)
+
+    return {
+        "status": "success",
+        "report_id": new_report.id,
+        "seller_id": seller.id,
+        "message": "Report submitted successfully.",
+    }    
+
+
+@app.post("/extract-text")
+async def extract_text(file: UploadFile = File(...)):
+    image_bytes = await file.read()
+
+    try:
+        image = Image.open(io.BytesIO(image_bytes))
+        extracted = pytesseract.image_to_string(image)
+    except Exception as e:
+        return {"extracted_text": "", "error": str(e)}
+
+    cleaned = extracted.strip()
+
+    return {"extracted_text": cleaned}    

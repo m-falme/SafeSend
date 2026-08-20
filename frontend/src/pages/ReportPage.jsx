@@ -15,6 +15,7 @@ function ReportPage() {
   const [extractedText, setExtractedText] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState(null);
+  const [screenshotUrl, setScreenshotUrl] = useState(null);
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -31,6 +32,7 @@ function ReportPage() {
         what_happened: extractedText
           ? `${formData.what_happened}\n\n[From screenshot]: ${extractedText}`
           : formData.what_happened,
+        screenshot_url: screenshotUrl || "",  
       };
       await axios.post("http://127.0.0.1:8000/report", payload);
       setSubmitted(true);
@@ -117,7 +119,10 @@ function ReportPage() {
         </Field>
 
         <Field label="Screenshot evidence (optional)">
-          <ScreenshotUpload onTextExtracted={(text) => setExtractedText(text)} />
+          <ScreenshotUpload
+            onTextExtracted={(text) => setExtractedText(text)}
+            onImageUploaded={(url) => setScreenshotUrl(url)}
+          />
         </Field>
 
         <button

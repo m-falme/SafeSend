@@ -1,5 +1,7 @@
 import { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
 import axios from "axios";
+import SearchBar from "../components/SearchBar";
 
 const FILTERS = [
   { key: "all", label: "All cases" },
@@ -45,6 +47,10 @@ function CaseReportsPage() {
         Community-submitted evidence Gemma reasons over during every investigation.
       </p>
 
+      <div style={{ marginBottom: "20px" }}>
+        <SearchBar />
+      </div>
+
       <div style={{ display: "flex", gap: "8px", marginBottom: "28px", flexWrap: "wrap" }}>
         {FILTERS.map((f) => (
           <button
@@ -75,9 +81,13 @@ function CaseReportsPage() {
         }}
       >
         {filteredCases.map((c) => (
-          <div
+          <Link
             key={c.id}
+            to={`/sellers/${c.seller_id}`}
             style={{
+              textDecoration: "none",
+              color: "inherit",
+              display: "block",
               background: "var(--surface)",
               border: "1px solid var(--border)",
               borderRadius: "10px",
@@ -113,7 +123,7 @@ function CaseReportsPage() {
             <div className="mono" style={{ fontSize: "11px", color: "var(--text-muted)" }}>
               📍 {c.location || "Unknown location"}
             </div>
-          </div>
+          </Link>
         ))}
       </div>
     </div>

@@ -1,138 +1,207 @@
 import { BrowserRouter, Routes, Route, NavLink } from "react-router-dom";
 import { useState } from "react";
 import "./index.css";
+import { AuthProvider, useAuth } from "./context/AuthContext";
 import InvestigatePage from "./pages/InvestigatePage";
 import CaseReportsPage from "./pages/CaseReportsPage";
 import InsightsPage from "./pages/InsightsPage";
 import ReportPage from "./pages/ReportPage";
+import AuthPage from "./pages/AuthPage";
+import HistoryPage from "./pages/HistoryPage";
+import SellerProfilePage from "./pages/SellerProfilePage";
 
 function App() {
+  return (
+    <AuthProvider>
+      <BrowserRouter>
+        <AppShell />
+      </BrowserRouter>
+    </AuthProvider>
+  );
+}
+
+function AppShell() {
   const [theme, setTheme] = useState("dark");
   const [collapsed, setCollapsed] = useState(false);
   const toggleTheme = () => setTheme(theme === "dark" ? "light" : "dark");
+  const { user, logout } = useAuth();
 
   return (
-    <BrowserRouter>
-      <div data-theme={theme} style={{ display: "flex", minHeight: "100vh", background: "var(--bg)" }}>
-        <aside
-          style={{
-            width: collapsed ? "72px" : "240px",
-            flexShrink: 0,
-            borderRight: "1px solid var(--border)",
-            padding: "20px 16px",
-            display: "flex",
-            flexDirection: "column",
-            justifyContent: "space-between",
-            transition: "width 0.2s ease",
-            overflow: "hidden",
-          }}
-        >
-          <div>
+    <div data-theme={theme} style={{ display: "flex", minHeight: "100vh", background: "var(--bg)" }}>
+      <aside
+        style={{
+          width: collapsed ? "72px" : "240px",
+          flexShrink: 0,
+          borderRight: "1px solid var(--border)",
+          padding: "20px 16px",
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "space-between",
+          transition: "width 0.2s ease",
+          overflow: "hidden",
+        }}
+      >
+        <div>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: collapsed ? "center" : "space-between",
+              padding: "8px 8px 24px",
+              gap: "8px",
+            }}
+          >
+            {!collapsed && (
+              <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                <Logo />
+                <div>
+                  <div style={{ fontWeight: 700, fontSize: "15px", whiteSpace: "nowrap" }}>SafeSend</div>
+                  <div className="mono" style={{ fontSize: "10px", color: "var(--text-muted)", letterSpacing: "0.05em" }}>
+                    KENYA
+                  </div>
+                </div>
+              </div>
+            )}
+            {collapsed && <Logo />}
+
+            <button
+              onClick={() => setCollapsed(!collapsed)}
+              aria-label="Toggle sidebar"
+              style={{
+                background: "transparent",
+                border: "1px solid var(--border)",
+                borderRadius: "6px",
+                width: "28px",
+                height: "28px",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                color: "var(--text)",
+                flexShrink: 0,
+              }}
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <line x1="3" y1="6" x2="21" y2="6" />
+                <line x1="3" y1="12" x2="21" y2="12" />
+                <line x1="3" y1="18" x2="21" y2="18" />
+              </svg>
+            </button>
+          </div>
+
+          <nav style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+            <NavItem to="/" collapsed={collapsed} icon={<SearchIcon />}>Investigate</NavItem>
+            <NavItem to="/cases" collapsed={collapsed} icon={<FolderIcon />}>Case Reports</NavItem>
+            <NavItem to="/insights" collapsed={collapsed} icon={<ChartIcon />}>Insights</NavItem>
+            <NavItem to="/report" collapsed={collapsed} icon={<FlagIcon />}>Report a Seller</NavItem>
+            <NavItem to="/history" collapsed={collapsed} icon={<ClockIcon />}>History</NavItem>
+          </nav>
+        </div>
+
+        <div>
+          {user ? (
             <div
               style={{
                 display: "flex",
                 alignItems: "center",
                 justifyContent: collapsed ? "center" : "space-between",
-                padding: "8px 8px 24px",
-                gap: "8px",
+                padding: "8px 4px",
+                marginBottom: "8px",
+                fontSize: "12px",
+                color: "var(--text-muted)",
               }}
             >
               {!collapsed && (
-                <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                  <Logo />
-                  <div>
-                    <div style={{ fontWeight: 700, fontSize: "15px", whiteSpace: "nowrap" }}>SafeSend</div>
-                    <div className="mono" style={{ fontSize: "10px", color: "var(--text-muted)", letterSpacing: "0.05em" }}>
-                      KENYA
-                    </div>
-                  </div>
-                </div>
+                <span className="mono" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: "140px" }}>
+                  {user.email}
+                </span>
               )}
-              {collapsed && <Logo />}
-
               <button
-                onClick={() => setCollapsed(!collapsed)}
-                aria-label="Toggle sidebar"
+                onClick={logout}
+                title="Log out"
                 style={{
                   background: "transparent",
-                  border: "1px solid var(--border)",
-                  borderRadius: "6px",
-                  width: "28px",
-                  height: "28px",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  color: "var(--text)",
+                  border: "none",
+                  color: "var(--text-muted)",
+                  cursor: "pointer",
+                  fontSize: "12px",
                   flexShrink: 0,
                 }}
               >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                  <line x1="3" y1="6" x2="21" y2="6" />
-                  <line x1="3" y1="12" x2="21" y2="12" />
-                  <line x1="3" y1="18" x2="21" y2="18" />
-                </svg>
+                {collapsed ? "⎋" : "Log out"}
               </button>
             </div>
-
-            <nav style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-              <NavItem to="/" collapsed={collapsed} icon={<SearchIcon />}>Investigate</NavItem>
-              <NavItem to="/cases" collapsed={collapsed} icon={<FolderIcon />}>Case Reports</NavItem>
-              <NavItem to="/insights" collapsed={collapsed} icon={<ChartIcon />}>Insights</NavItem>
-              <NavItem to="/report" collapsed={collapsed} icon={<FlagIcon />}>Report a Seller</NavItem>
-            </nav>
-          </div>
-
-          <div>
-            <button
-              onClick={toggleTheme}
+          ) : (
+            <NavLink
+              to="/auth"
               style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: collapsed ? "center" : "flex-start",
-                gap: "8px",
-                width: "100%",
-                background: "transparent",
-                border: "1px solid var(--border)",
-                color: "var(--text)",
+                display: "block",
+                textAlign: collapsed ? "center" : "left",
+                background: "var(--amber)",
+                color: "#0B0D10",
                 borderRadius: "8px",
                 padding: "10px 12px",
                 fontSize: "13px",
+                fontWeight: 600,
+                textDecoration: "none",
                 marginBottom: "12px",
-                whiteSpace: "nowrap",
               }}
             >
-              {theme === "dark" ? "☀" : "☾"}
-              {!collapsed && <span>{theme === "dark" ? "Light mode" : "Dark mode"}</span>}
-            </button>
+              {collapsed ? "→" : "Log in"}
+            </NavLink>
+          )}
 
-            {!collapsed && (
-              <div
-                style={{
-                  background: "var(--surface)",
-                  border: "1px solid var(--border)",
-                  borderRadius: "8px",
-                  padding: "12px",
-                  fontSize: "12px",
-                  color: "var(--text-muted)",
-                }}
-              >
-                Built with <strong style={{ color: "var(--text)" }}>Gemma 4</strong> to help
-                Kenyans verify sellers before sending money.
-              </div>
-            )}
-          </div>
-        </aside>
+          <button
+            onClick={toggleTheme}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: collapsed ? "center" : "flex-start",
+              gap: "8px",
+              width: "100%",
+              background: "transparent",
+              border: "1px solid var(--border)",
+              color: "var(--text)",
+              borderRadius: "8px",
+              padding: "10px 12px",
+              fontSize: "13px",
+              marginBottom: "12px",
+              whiteSpace: "nowrap",
+            }}
+          >
+            {theme === "dark" ? "☀" : "☾"}
+            {!collapsed && <span>{theme === "dark" ? "Light mode" : "Dark mode"}</span>}
+          </button>
 
-        <main style={{ flex: 1, overflowY: "auto" }}>
-          <Routes>
-            <Route path="/" element={<InvestigatePage />} />
-            <Route path="/cases" element={<CaseReportsPage />} />
-            <Route path="/insights" element={<InsightsPage />} />
-            <Route path="/report" element={<ReportPage />} />
-          </Routes>
-        </main>
-      </div>
-    </BrowserRouter>
+          {!collapsed && (
+            <div
+              style={{
+                background: "var(--surface)",
+                border: "1px solid var(--border)",
+                borderRadius: "8px",
+                padding: "12px",
+                fontSize: "12px",
+                color: "var(--text-muted)",
+              }}
+            >
+              Built with <strong style={{ color: "var(--text)" }}>Gemma 4</strong> to help
+              Kenyans verify sellers before sending money.
+            </div>
+          )}
+        </div>
+      </aside>
+
+      <main style={{ flex: 1, overflowY: "auto" }}>
+        <Routes>
+          <Route path="/" element={<InvestigatePage />} />
+          <Route path="/cases" element={<CaseReportsPage />} />
+          <Route path="/insights" element={<InsightsPage />} />
+          <Route path="/report" element={<ReportPage />} />
+          <Route path="/auth" element={<AuthPage />} />
+          <Route path="/history" element={<HistoryPage />} />
+          <Route path="/sellers/:sellerId" element={<SellerProfilePage />} />
+        </Routes>
+      </main>
+    </div>
   );
 }
 
@@ -214,6 +283,15 @@ function FlagIcon() {
     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
       <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
       <line x1="4" y1="22" x2="4" y2="15" />
+    </svg>
+  );
+}
+
+function ClockIcon() {
+  return (
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="9" />
+      <polyline points="12 7 12 12 16 14" />
     </svg>
   );
 }

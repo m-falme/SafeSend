@@ -1,0 +1,60 @@
+import { createContext, useContext, useState, useEffect } from "react";
+import axios from "axios";
+
+const AuthContext = createContext(null);
+
+export function AuthProvider({ children }) {
+  const [token, setToken] = useState(() => localStorage.getItem("safesend_token"));
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!token) {
+      setLoading(false);
+      return;
+    }
+
+    axios
+      .get("http://127.0.0.1:8000/me", {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      .then((res) => setUser(res.data))
+      .catch(() => {
+        setToken(null);
+        localStorage.removeItem("safesend_token");
+      })
+      .finally(() => setLoading(false));
+  }, [token]);
+
+  const login = async (email, password) => {
+    const response = await axios.post("http://127.0.0.1:8000/login", { email, password });
+    const newToken = response.data.access_token;
+    localStorage.setItem("safesend_token", newToken);
+    setToken(newToken);
+    setUser({ email: response.data.email });
+  };
+
+  const register = async (email, password) => {
+    const response = await axios.post("http://127.0.0.1:8000/register", { email, password });
+    const newToken = response.data.access_token;
+    localStorage.setItem("safesend_token", newToken);
+    setToken(newToken);
+    setUser({ email: response.data.email });
+  };
+
+  const logout = () => {
+    localStorage.removeItem("safesend_token");
+    setToken(null);
+    setUser(null);
+  };
+
+  return (
+    <AuthContext.Provider value={{ token, user, loading, login, register, logout }}>
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export function useAuth() {
+  return useContext(AuthContext);
+}

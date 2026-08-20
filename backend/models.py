@@ -26,6 +26,7 @@ class Report(Base):
     description = Column(Text, nullable=True)
     chat_excerpt = Column(Text, nullable=True)
     risk_level = Column(String, nullable=True)
+    screenshot_url = Column(String, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
     seller = relationship("Seller", back_populates="reports")
@@ -34,7 +35,6 @@ class User(Base):
     __tablename__ = "users"
 
     id = Column(Integer, primary_key=True, index=True)
-    user_id = Column(Integer, ForeignKey("users.id"), nullable=True)
     email = Column(String, unique=True, index=True, nullable=False)
     hashed_password = Column(String, nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
@@ -43,6 +43,7 @@ class Investigation(Base):
     __tablename__ = "investigations"
 
     id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=True)
     submitted_evidence = Column(JSON, nullable=True)
     trust_score = Column(Integer, nullable=True)
     risk_level = Column(String, nullable=True)

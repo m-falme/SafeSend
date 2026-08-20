@@ -1,7 +1,7 @@
 import { useState, useRef } from "react";
 import axios from "axios";
 
-function ScreenshotUpload({ onTextExtracted }) {
+function ScreenshotUpload({ onTextExtracted, onImageUploaded }) {
   const [dragActive, setDragActive] = useState(false);
   const [extracting, setExtracting] = useState(false);
   const [extractedText, setExtractedText] = useState("");
@@ -24,6 +24,9 @@ function ScreenshotUpload({ onTextExtracted }) {
       const text = response.data.extracted_text || "";
       setExtractedText(text);
       onTextExtracted(text);
+      if (onImageUploaded) {
+        onImageUploaded(response.data.image_url || null);
+      }
     } catch (err) {
       console.error(err);
     } finally {

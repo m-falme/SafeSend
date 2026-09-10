@@ -1,8 +1,10 @@
 import { useState, useRef } from "react";
 import axios from "axios";
-import { Upload, ImageIcon } from "lucide-react";
+import { Upload } from "lucide-react";
+import { useToast } from "../context/ToastContext";
 
 function ScreenshotUpload({ onTextExtracted, onImageUploaded }) {
+  const { error: toastError } = useToast();
   const [dragActive, setDragActive] = useState(false);
   const [extracting, setExtracting] = useState(false);
   const [extractedText, setExtractedText] = useState("");
@@ -28,6 +30,7 @@ function ScreenshotUpload({ onTextExtracted, onImageUploaded }) {
       if (onImageUploaded) onImageUploaded(response.data.image_url || null);
     } catch (err) {
       console.error(err);
+      toastError("Couldn't read that screenshot. Try another image, or paste the chat text instead.");
     } finally {
       setExtracting(false);
     }
@@ -42,10 +45,22 @@ function ScreenshotUpload({ onTextExtracted, onImageUploaded }) {
   return (
     <div>
       <div
+        role="button"
+        tabIndex={0}
+        aria-label="Upload a screenshot as evidence"
+        aria-busy={extracting}
         onDrop={handleDrop}
         onDragOver={(e) => { e.preventDefault(); setDragActive(true); }}
         onDragLeave={() => setDragActive(false)}
         onClick={() => inputRef.current.click()}
+        onKeyDown={(e) => {
+          // A div isn't a button, so Enter and Space don't activate it for
+          // free the way they would on a real control.
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            inputRef.current.click();
+          }
+        }}
         className={`flex cursor-pointer flex-col items-center gap-1.5 rounded-xl border-2 border-dashed px-4 py-6 text-center transition-colors ${
           dragActive ? "border-primary bg-primary/5" : "border-border bg-muted/30"
         }`}
@@ -67,6 +82,10 @@ function ScreenshotUpload({ onTextExtracted, onImageUploaded }) {
             </span>
           </>
         )}
+      </div>
+
+      <div role="status" aria-live="polite" className="sr-only">
+        {extracting ? "Reading text from your screenshot" : ""}
       </div>
 
       {extracting && <div className="mt-2 text-xs text-primary">Extracting text...</div>}

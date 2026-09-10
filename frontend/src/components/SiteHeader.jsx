@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { ShieldCheck } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import ThemeToggle from "./ThemeToggle";
 
 function SiteHeader() {
   const { user } = useAuth();
@@ -18,12 +19,17 @@ function SiteHeader() {
         </Link>
 
         <nav className="hidden items-center gap-6 text-sm text-muted-foreground md:flex">
+          <Link to="/how-it-works" className="hover:text-foreground">How it works</Link>
           <Link to="/app/cases" className="hover:text-foreground">Case Reports</Link>
           <Link to="/app/insights" className="hover:text-foreground">Insights</Link>
           <Link to="/app/report" className="hover:text-foreground">Report a Seller</Link>
         </nav>
 
         <div className="flex items-center gap-3">
+          <ThemeToggle
+            showLabel={false}
+            className="rounded-lg p-2 text-muted-foreground hover:bg-accent hover:text-foreground"
+          />
           {!user && (
             <Link to="/auth" className="text-sm font-medium text-foreground hover:text-primary">
               Sign in

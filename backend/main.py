@@ -8,7 +8,9 @@ from pydantic import BaseModel
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
-from sqlalchemy.orm import Session
+from google.genai import errors as genai_errors
+from sqlalchemy.orm import Session, joinedload
+from sqlalchemy import or_
 from PIL import Image
 import pytesseract
 
@@ -40,22 +42,139 @@ app.add_middleware(
 client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
 
 
+MAX_PROMPT_REPORTS = 80
+RECENT_REPORTS = 40
+HIGH_RISK_REPORTS = 20
+
+
+def _clean(value: str) -> str:
+    return (value or "").strip()
+
+
+def _shape_report(report, seller):
+    if not seller:
+        seller = report.seller
+    if not seller:
+        return None
+    return {
+        "id": report.id,
+        "till_number": seller.till_number,
+        "phone_number": seller.phone_number,
+        "instagram_handle": seller.instagram_handle,
+        "business_name": seller.business_name,
+        "pickup_location": seller.pickup_location,
+        "chat_excerpt": report.chat_excerpt,
+        "report_description": report.description,
+        "risk_level": report.risk_level,
+    }
+
+
+def load_reports_for_investigation(db: Session, evidence: "EvidenceInput"):
+    """Load a bounded, relevant subset of reports for Gemma.
+
+    Exact identifier matches come first (till, phone, handle). Fuzzy name and
+    location matches are included next. A slice of recent and high-risk reports
+    fills the rest so Gemma still sees patterns when the buyer typed little.
+
+    Spec update: System Design §4 previously sent the entire table. That does
+    not hold as the dataset grows, so /analyze now retrieves then reasons.
+    """
+    seen = set()
+    records = []
+
+    def add_reports(reports):
+        for report in reports:
+            if report.id in seen:
+                continue
+            row = _shape_report(report, report.seller)
+            if not row:
+                continue
+            seen.add(report.id)
+            records.append(row)
+            if len(records) >= MAX_PROMPT_REPORTS:
+                return True
+        return False
+
+    till = _clean(evidence.till_number)
+    phone = _clean(evidence.phone_number).replace(" ", "")
+    handle = _clean(evidence.instagram_handle).lstrip("@")
+    business = _clean(evidence.business_name)
+    location = _clean(evidence.pickup_location)
+
+    seller_filters = []
+    if till:
+        seller_filters.append(Seller.till_number == till)
+    if phone:
+        seller_filters.append(Seller.phone_number == phone)
+        seller_filters.append(Seller.phone_number == _clean(evidence.phone_number))
+    if handle:
+        seller_filters.append(Seller.instagram_handle == handle)
+        seller_filters.append(Seller.instagram_handle == f"@{handle}")
+
+    if seller_filters:
+        sellers = db.query(Seller).filter(or_(*seller_filters)).all()
+        if sellers:
+            ids = [s.id for s in sellers]
+            matched = (
+                db.query(Report)
+                .options(joinedload(Report.seller))
+                .filter(Report.seller_id.in_(ids))
+                .order_by(Report.created_at.desc())
+                .all()
+            )
+            if add_reports(matched):
+                return records
+
+    fuzzy = []
+    if business:
+        fuzzy.append(Seller.business_name.ilike(f"%{business}%"))
+    if location:
+        fuzzy.append(Seller.pickup_location.ilike(f"%{location}%"))
+    if fuzzy:
+        fuzzy_sellers = db.query(Seller).filter(or_(*fuzzy)).limit(25).all()
+        if fuzzy_sellers:
+            ids = [s.id for s in fuzzy_sellers]
+            matched = (
+                db.query(Report)
+                .options(joinedload(Report.seller))
+                .filter(Report.seller_id.in_(ids))
+                .order_by(Report.created_at.desc())
+                .all()
+            )
+            if add_reports(matched):
+                return records
+
+    high = (
+        db.query(Report)
+        .options(joinedload(Report.seller))
+        .filter(Report.risk_level.ilike("high%"))
+        .order_by(Report.created_at.desc())
+        .limit(HIGH_RISK_REPORTS)
+        .all()
+    )
+    if add_reports(high):
+        return records
+
+    recent = (
+        db.query(Report)
+        .options(joinedload(Report.seller))
+        .order_by(Report.created_at.desc())
+        .limit(RECENT_REPORTS)
+        .all()
+    )
+    add_reports(recent)
+    return records
+
+
 def load_all_reports(db: Session):
-    """Fetch all sellers + their reports from Postgres, shaped like the old mock data."""
+    """Full dump — kept for Insights-style uses, not for /analyze."""
     sellers = db.query(Seller).all()
     records = []
     for seller in sellers:
         for report in seller.reports:
-            records.append({
-                "id": report.id,
-                "till_number": seller.till_number,
-                "phone_number": seller.phone_number,
-                "instagram_handle": seller.instagram_handle,
-                "business_name": seller.business_name,
-                "pickup_location": seller.pickup_location,
-                "chat_excerpt": report.chat_excerpt,
-                "report_description": report.description,
-            })
+            row = _shape_report(report, seller)
+            if row:
+                records.append(row)
     return records
 
 
@@ -93,14 +212,16 @@ SYSTEM_INSTRUCTION = """You are Gemma, acting as a fraud investigator for SafeSe
 
 You will be given:
 1. Evidence submitted by a user about a seller/transaction they are considering.
-2. A dataset of historical community reports.
+2. A relevant subset of historical community reports (identifier matches first, plus recent and high-risk reports). This is not always every report in the database.
 
 Your job:
-- Compare the submitted evidence against the historical reports.
+- Compare the submitted evidence against the historical reports provided.
 - Identify any matching or related patterns (same till number, same phone number, same handle, same pickup location, similar wording/tactics).
+- Do not treat a missing identifier in this subset as proof the seller is clean if the user provided little evidence — say what you found, and what you could not check.
 - Produce a Trust Score from 0 to 100 (0 = very high risk, 100 = very trustworthy).
 - Explain your reasoning clearly, citing which report IDs support your conclusion.
 - Give 2-3 short practical recommendations.
+- Frame findings as decision support. Never state as fact that someone is a criminal.
 
 Respond ONLY in valid JSON, with no markdown formatting, no code fences, and no extra text. Use exactly this structure:
 
@@ -176,23 +297,39 @@ Submitted Evidence:
 - Chat excerpt: {evidence.chat_text or "not provided"}
 """
 
-    all_reports = load_all_reports(db)
-    historical_data_text = json.dumps(all_reports, indent=2)
+    reports_for_prompt = load_reports_for_investigation(db, evidence)
+    historical_data_text = json.dumps(reports_for_prompt, indent=2)
 
     full_prompt = f"""{user_evidence_text}
 
-Historical Community Reports Dataset:
+Relevant community reports ({len(reports_for_prompt)} records — identifier matches first, then recent and high-risk):
 {historical_data_text}
 
-Analyze the submitted evidence against the historical reports and respond in the required JSON format."""
+Analyze the submitted evidence against these reports and respond in the required JSON format."""
 
-    response = client.models.generate_content(
-        model="gemma-4-31b-it",
-        config=types.GenerateContentConfig(
-            system_instruction=SYSTEM_INSTRUCTION,
-        ),
-        contents=full_prompt,
-    )
+    try:
+        response = client.models.generate_content(
+            model="gemma-4-31b-it",
+            config=types.GenerateContentConfig(
+                system_instruction=SYSTEM_INSTRUCTION,
+            ),
+            contents=full_prompt,
+        )
+    except genai_errors.APIError as e:
+        # Upstream failure at Google, not a bug in this request. Surface it as
+        # a 503 so the client can tell "try again" apart from "you sent
+        # something invalid", instead of an unhandled 500.
+        print(f"Gemini API error ({getattr(e, 'code', 'unknown')}): {e}")
+        raise HTTPException(
+            status_code=503,
+            detail="The investigation service is busy right now. Please try again in a moment.",
+        )
+
+    if not response.text:
+        raise HTTPException(
+            status_code=503,
+            detail="The investigation service returned an empty response. Please try again.",
+        )
 
     raw_text = response.text.strip()
 

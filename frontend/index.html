@@ -4,7 +4,34 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>frontend</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+    />
+    <title>SafeSend — Check a seller before you send money</title>
+    <meta
+      name="description"
+      content="Investigate online sellers in Kenya before you pay. Check a phone number, M-Pesa till, Instagram handle or business name against community-reported evidence. Free for buyers."
+    />
+    <meta name="theme-color" content="#faf9f7" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1b1b21" media="(prefers-color-scheme: dark)" />
+    <script>
+      // Runs before first paint so the page never flashes light then repaints
+      // dark. Kept in sync with src/context/ThemeContext.jsx.
+      (function () {
+        try {
+          var stored = localStorage.getItem("safesend_theme");
+          var dark = stored
+            ? stored === "dark"
+            : window.matchMedia("(prefers-color-scheme: dark)").matches;
+          if (dark) document.documentElement.classList.add("dark");
+        } catch (e) {
+          /* private mode or storage disabled — fall back to light */
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

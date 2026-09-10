@@ -2,20 +2,20 @@ import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { ShieldCheck } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { useToast } from "../context/ToastContext";
 
 function AuthPage() {
   const [mode, setMode] = useState("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
   const { login, register } = useAuth();
+  const { error: toastError } = useToast();
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError(null);
     setSubmitting(true);
 
     try {
@@ -26,7 +26,7 @@ function AuthPage() {
       }
       navigate("/app");
     } catch (err) {
-      setError(err.response?.data?.detail || "Something went wrong");
+      toastError(err.response?.data?.detail || "Couldn't sign you in. Check your email and password.");
     } finally {
       setSubmitting(false);
     }
@@ -34,7 +34,7 @@ function AuthPage() {
 
   return (
     <div className="flex min-h-dvh items-center justify-center bg-background px-5">
-      <div className="w-full max-w-sm">
+      <main id="main-content" tabIndex={-1} className="w-full max-w-sm outline-none">
         <Link to="/" className="mb-8 flex items-center justify-center gap-2">
           <span className="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
             <ShieldCheck className="size-5" />
@@ -77,8 +77,6 @@ function AuthPage() {
               />
             </Field>
 
-            {error && <p className="text-sm text-destructive">{error}</p>}
-
             <button
               type="submit"
               disabled={submitting}
@@ -91,17 +89,14 @@ function AuthPage() {
           <p className="mt-5 text-center text-sm text-muted-foreground">
             {mode === "login" ? "Don't have an account? " : "Already have an account? "}
             <button
-              onClick={() => {
-                setMode(mode === "login" ? "register" : "login");
-                setError(null);
-              }}
+              onClick={() => setMode(mode === "login" ? "register" : "login")}
               className="font-medium text-primary hover:underline"
             >
               {mode === "login" ? "Sign up" : "Log in"}
             </button>
           </p>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

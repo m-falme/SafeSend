@@ -1,12 +1,18 @@
-import { useState } from "react";
+import { useState, useRef, useCallback } from "react";
 import axios from "axios";
 import { Search, ShieldCheck, FileSearch, MessageSquareWarning } from "lucide-react";
 import ScreenshotUpload from "../components/ScreenshotUpload";
 import TrendingTicker from "../components/TrendingTicker";
 import SearchBar from "../components/SearchBar";
 import InvestigationReveal from "../components/InvestigationReveal";
+import { useAuth } from "../context/AuthContext";
+import { useDataCache } from "../context/DataCacheContext";
+import { useToast } from "../context/ToastContext";
 
 function InvestigatePage() {
+  const { token } = useAuth();
+  const { invalidate } = useDataCache();
+  const { error: toastError } = useToast();
   const [formData, setFormData] = useState({
     phone_number: "",
     till_number: "",
@@ -21,17 +27,29 @@ function InvestigatePage() {
   const [showResult, setShowResult] = useState(false);
   const [result, setResult] = useState(null);
   const [loadingAnalysis, setLoadingAnalysis] = useState(false);
-  const [errorMsg, setErrorMsg] = useState(null);
+  const abortRef = useRef(null);
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
+  const closeReveal = useCallback(() => {
+    abortRef.current?.abort();
+    abortRef.current = null;
+    setShowResult(false);
+    setResult(null);
+    setLoadingAnalysis(false);
+  }, []);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setErrorMsg(null);
+    setResult(null);
     setLoadingAnalysis(true);
     setShowResult(true);
+
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
 
     try {
       const payload = {
@@ -40,14 +58,30 @@ function InvestigatePage() {
           ? `${formData.chat_text}\n\n[From screenshot]: ${extractedText}`
           : formData.chat_text,
       };
-      const response = await axios.post("http://127.0.0.1:8000/analyze", payload);
+      // Without this header the backend treats every investigation as
+      // anonymous, so it never reaches the signed-in user's History.
+      const response = await axios.post("http://127.0.0.1:8000/analyze", payload, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        signal: controller.signal,
+      });
       setResult(response.data);
+
+      if (token) invalidate(`my-investigations:${token}`);
     } catch (err) {
+      if (axios.isCancel(err) || err.code === "ERR_CANCELED" || err.name === "CanceledError") {
+        return;
+      }
       console.error(err);
-      setErrorMsg("Investigation failed. Check the backend is running.");
+      toastError(
+        err.response?.data?.detail ||
+          "Couldn't reach the investigation service. Check your connection and try again."
+      );
       setShowResult(false);
     } finally {
-      setLoadingAnalysis(false);
+      if (abortRef.current === controller) {
+        abortRef.current = null;
+        setLoadingAnalysis(false);
+      }
     }
   };
 
@@ -134,7 +168,7 @@ function InvestigatePage() {
             />
           </Field>
 
-          <Field label="Screenshot evidence">
+          <Field label="Screenshot evidence" as="div">
             <ScreenshotUpload onTextExtracted={(text) => setExtractedText(text)} />
           </Field>
 
@@ -148,24 +182,29 @@ function InvestigatePage() {
           </button>
         </form>
 
-        {errorMsg && <p className="mt-3 text-sm text-destructive">{errorMsg}</p>}
-
-        {showResult && result && (
-          <InvestigationReveal result={result} onClose={() => setShowResult(false)} />
+        {showResult && (
+          <InvestigationReveal
+            result={result}
+            loading={loadingAnalysis}
+            onClose={closeReveal}
+          />
         )}
       </div>
     </div>
   );
 }
 
-function Field({ label, children }) {
+// Pass as="div" when the control isn't a plain input. Wrapping the screenshot
+// uploader in a <label> nests labels, which is invalid, and makes clicking the
+// field title open the file picker.
+function Field({ label, children, as: Wrapper = "label" }) {
   return (
-    <label className="flex flex-col gap-1.5">
+    <Wrapper className="flex flex-col gap-1.5">
       <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
         {label}
       </span>
       {children}
-    </label>
+    </Wrapper>
   );
 }
 

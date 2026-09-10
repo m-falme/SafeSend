@@ -26,14 +26,24 @@ function SearchBar({ placeholder = "Search by name, till number, phone, or handl
 
   return (
     <div className="relative" style={{ maxWidth }}>
-      <div className="flex items-center gap-2.5 rounded-xl border border-border bg-card px-3.5 py-2.5 shadow-sm">
+      {/* The input clears its own outline, so the ring lives on the wrapper
+          via focus-within — otherwise tabbing here shows no focus at all. */}
+      <div className="flex items-center gap-2.5 rounded-xl border border-border bg-card px-3.5 py-2.5 shadow-sm focus-within:ring-2 focus-within:ring-ring/50">
         <Search className="size-5 shrink-0 text-muted-foreground" />
         <input
+          type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={placeholder}
+          aria-label={placeholder}
           className="h-6 w-full bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
         />
+      </div>
+
+      <div role="status" aria-live="polite" className="sr-only">
+        {query.trim().length >= 2 && !searching
+          ? `${results.length} ${results.length === 1 ? "match" : "matches"} found`
+          : ""}
       </div>
 
       {query.trim().length >= 2 && (

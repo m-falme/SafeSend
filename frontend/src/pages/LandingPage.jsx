@@ -42,7 +42,7 @@ function LandingPage() {
     <div className="flex min-h-dvh flex-col">
       <SiteHeader />
 
-      <main className="flex-1">
+      <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
         {/* Hero */}
         <section className="border-b border-border">
           <div className="mx-auto w-full max-w-6xl px-5 pb-16 pt-14 md:pt-20">
@@ -78,7 +78,7 @@ function LandingPage() {
         </section>
 
         {/* How it works */}
-        <section className="border-b border-border bg-card">
+        <section id="how-it-works" className="border-b border-border bg-card">
           <div className="mx-auto w-full max-w-6xl px-5 py-16">
             <div className="max-w-xl">
               <h2 className="text-2xl font-semibold tracking-tight text-foreground">How SafeSend works</h2>
@@ -101,6 +101,13 @@ function LandingPage() {
                 );
               })}
             </div>
+            <Link
+              to="/how-it-works"
+              className="mt-10 inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline"
+            >
+              Read how the system works
+              <ArrowRight className="size-4" />
+            </Link>
           </div>
         </section>
 
@@ -210,7 +217,7 @@ function LandingPage() {
               </div>
               <Link
                 to="/app/report"
-                className="flex shrink-0 items-center gap-2 rounded-lg bg-white px-5 py-2.5 text-sm font-medium text-primary hover:opacity-90"
+                className="flex shrink-0 items-center gap-2 rounded-lg bg-card px-5 py-2.5 text-sm font-medium text-primary hover:opacity-90"
               >
                 Report a seller
                 <ArrowRight className="size-4" />

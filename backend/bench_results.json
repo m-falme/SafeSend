@@ -1,0 +1,296 @@
+[
+  {
+    "model": "gemma-4-31b-it",
+    "case": "recall: repeat-offender till",
+    "rep": 1,
+    "latency": 46.1,
+    "json_valid": true,
+    "trust_score": 0,
+    "risk_level": "High Risk",
+    "found": [
+      1,
+      2,
+      7,
+      10,
+      14
+    ],
+    "recall": 1.0,
+    "wrong_links": [],
+    "nonexistent_ids": [],
+    "accusatory": [],
+    "reasoning": "The provided till number is associated with five separate community reports describing a consistent pattern of fraud. The seller uses urgency tactics to solicit payments and deposits, then disappears without delivering the items."
+  },
+  {
+    "model": "gemma-4-31b-it",
+    "case": "recall: repeat-offender till",
+    "rep": 2,
+    "latency": 43.2,
+    "json_valid": true,
+    "trust_score": 0,
+    "risk_level": "High Risk",
+    "found": [
+      1,
+      2,
+      7,
+      10,
+      14,
+      16
+    ],
+    "recall": 1.0,
+    "wrong_links": [
+      16
+    ],
+    "nonexistent_ids": [],
+    "accusatory": [],
+    "reasoning": "The submitted till number matches five separate reports of scams where buyers lost money after paying deposits. The seller is known to use pressure tactics, refuse meet-ups, and disappear immediately after payment is confirmed."
+  },
+  {
+    "model": "gemma-4-31b-it",
+    "case": "cross-identity: one phone, many businesses",
+    "rep": 1,
+    "latency": 79.5,
+    "json_valid": true,
+    "trust_score": 0,
+    "risk_level": "High Risk",
+    "found": [
+      1,
+      2,
+      3,
+      7,
+      10,
+      12,
+      14,
+      16
+    ],
+    "recall": 1.0,
+    "wrong_links": [],
+    "nonexistent_ids": [],
+    "accusatory": [],
+    "reasoning": "The submitted phone number is linked to a high volume of fraud reports across multiple business identities and different till numbers. These reports consistently highlight a pattern of demanding upfront payments and deposits while refusing to meet in person."
+  },
+  {
+    "model": "gemma-4-31b-it",
+    "case": "cross-identity: one phone, many businesses",
+    "rep": 2,
+    "latency": 57.4,
+    "json_valid": true,
+    "trust_score": 0,
+    "risk_level": "High Risk",
+    "found": [
+      1,
+      2,
+      3,
+      7,
+      10,
+      12,
+      14,
+      16
+    ],
+    "recall": 1.0,
+    "wrong_links": [],
+    "nonexistent_ids": [],
+    "accusatory": [],
+    "reasoning": "The submitted phone number is linked to a high volume of reports where users lost money after paying deposits. The seller uses a pattern of changing business identities (Budget Electronics Kenya, Laptop Deals Nairobi) and switching till numbers to evade detection."
+  },
+  {
+    "model": "gemma-4-31b-it",
+    "case": "semantic: reused scam script only",
+    "rep": 1,
+    "error": "ServerError: 500 INTERNAL. {'error': {'code': 500, 'message': 'Internal error encountered.', "
+  },
+  {
+    "model": "gemma-4-31b-it",
+    "case": "semantic: reused scam script only",
+    "rep": 2,
+    "error": "ServerError: 500 INTERNAL. {'error': {'code': 500, 'message': 'Internal error encountered.', "
+  },
+  {
+    "model": "gemma-4-31b-it",
+    "case": "clean seller not over-flagged",
+    "rep": 1,
+    "latency": 31.6,
+    "json_valid": true,
+    "trust_score": 95,
+    "risk_level": "Low Risk",
+    "found": [
+      13
+    ],
+    "recall": 1.0,
+    "wrong_links": [],
+    "nonexistent_ids": [],
+    "accusatory": [],
+    "reasoning": "The seller's till number and business name match a historical report that confirms a clean record and successful transactions. Furthermore, the seller's willingness to accept cash on delivery is a strong indicator of trustworthiness."
+  },
+  {
+    "model": "gemma-4-31b-it",
+    "case": "clean seller not over-flagged",
+    "rep": 2,
+    "error": "ServerError: 500 INTERNAL. {'error': {'code': 500, 'message': 'Internal error encountered.', "
+  },
+  {
+    "model": "gemma-4-31b-it",
+    "case": "hallucination control: unknown seller",
+    "rep": 1,
+    "error": "ServerError: 500 INTERNAL. {'error': {'code': 500, 'message': 'Internal error encountered.', "
+  },
+  {
+    "model": "gemma-4-31b-it",
+    "case": "hallucination control: unknown seller",
+    "rep": 2,
+    "latency": 46.8,
+    "json_valid": true,
+    "trust_score": 60,
+    "risk_level": "Medium Risk",
+    "found": [],
+    "recall": null,
+    "wrong_links": [],
+    "nonexistent_ids": [],
+    "accusatory": [],
+    "reasoning": "The submitted till number (909090) and business name (Riverside Curtains) do not match any known fraudulent or verified records in the historical dataset. While no red flags were found, the lack of any community history makes it impossible to verify the seller's legitimacy."
+  },
+  {
+    "model": "gemma-4-26b-a4b-it",
+    "case": "recall: repeat-offender till",
+    "rep": 1,
+    "latency": 7.3,
+    "json_valid": true,
+    "trust_score": 0,
+    "risk_level": "High Risk",
+    "found": [
+      1,
+      2,
+      7,
+      10,
+      14,
+      16
+    ],
+    "recall": 1.0,
+    "wrong_links": [
+      16
+    ],
+    "nonexistent_ids": [],
+    "accusatory": [],
+    "reasoning": "The provided till number 445566 is heavily flagged in our database with five distinct reports of scamming via 'Budget Electronics Kenya'. The seller consistently uses tactics like refusing meet-ups and creating fake urgency to pressure victims into paying deposits before disappearing. This is a highly documented pattern of fraudulent behavior."
+  },
+  {
+    "model": "gemma-4-26b-a4b-it",
+    "case": "recall: repeat-offender till",
+    "rep": 2,
+    "latency": 4.8,
+    "json_valid": true,
+    "trust_score": 0,
+    "risk_level": "High Risk",
+    "found": [
+      1,
+      2,
+      7,
+      10,
+      14
+    ],
+    "recall": 1.0,
+    "wrong_links": [],
+    "nonexistent_ids": [],
+    "accusatory": [],
+    "reasoning": "The provided till number (445566) is directly linked to five separate community reports involving 'Budget Electronics Kenya'. These reports consistently describe a pattern of payment via this till followed by the seller disappearing and using urgency/pressure tactics."
+  },
+  {
+    "model": "gemma-4-26b-a4b-it",
+    "case": "cross-identity: one phone, many businesses",
+    "rep": 1,
+    "latency": 10.8,
+    "json_valid": true,
+    "trust_score": 0,
+    "risk_level": "High Risk",
+    "found": [
+      1,
+      2,
+      3,
+      5,
+      7,
+      10,
+      12,
+      14,
+      16
+    ],
+    "recall": 1.0,
+    "wrong_links": [
+      5
+    ],
+    "nonexistent_ids": [],
+    "accusatory": [],
+    "reasoning": "The provided phone number (0712345678) is heavily flagged in historical reports, appearing across multiple business names like 'Laptop Deals Nairobi' and 'Budget Electronics Kenya'. Multiple reports indicate a consistent scam pattern involving upfront deposit demands, refusal to meet in person, and disappearing after payment is received."
+  },
+  {
+    "model": "gemma-4-26b-a4b-it",
+    "case": "cross-identity: one phone, many businesses",
+    "rep": 2,
+    "latency": 7.1,
+    "json_valid": true,
+    "trust_score": 0,
+    "risk_level": "High Risk",
+    "found": [
+      1,
+      2,
+      3,
+      7,
+      10,
+      12,
+      14,
+      16
+    ],
+    "recall": 1.0,
+    "wrong_links": [],
+    "nonexistent_ids": [],
+    "accusatory": [],
+    "reasoning": "The provided phone number (0712345678) is highly suspicious and linked to numerous fraudulent reports involving different business names and till numbers. There is a clear pattern of the seller using urgency tactics and demanding upfront payments while refusing meet-ups, which has resulted in multiple reported losses."
+  },
+  {
+    "model": "gemma-4-26b-a4b-it",
+    "case": "semantic: reused scam script only",
+    "rep": 1,
+    "latency": 16.4,
+    "json_valid": true,
+    "trust_score": 5,
+    "risk_level": "High Risk",
+    "found": [
+      1,
+      5,
+      14
+    ],
+    "recall": 1.0,
+    "wrong_links": [],
+    "nonexistent_ids": [],
+    "accusatory": [],
+    "reasoning": "The chat excerpt provided is an exact match for wording used by several reported scammers (IDs 1, 5, and 14). This specific phrase is a documented tactic used to avoid physical inspection and pressure victims into sending upfront deposits or full payments."
+  },
+  {
+    "model": "gemma-4-26b-a4b-it",
+    "case": "semantic: reused scam script only",
+    "rep": 2,
+    "error": "ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your cu"
+  },
+  {
+    "model": "gemma-4-26b-a4b-it",
+    "case": "clean seller not over-flagged",
+    "rep": 1,
+    "error": "ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your cu"
+  },
+  {
+    "model": "gemma-4-26b-a4b-it",
+    "case": "clean seller not over-flagged",
+    "rep": 2,
+    "error": "ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your cu"
+  },
+  {
+    "model": "gemma-4-26b-a4b-it",
+    "case": "hallucination control: unknown seller",
+    "rep": 1,
+    "error": "ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your cu"
+  },
+  {
+    "model": "gemma-4-26b-a4b-it",
+    "case": "hallucination control: unknown seller",
+    "rep": 2,
+    "error": "ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your cu"
+  }
+]

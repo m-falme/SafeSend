@@ -2,8 +2,12 @@ import { useState } from "react";
 import axios from "axios";
 import { Flag, CheckCircle2 } from "lucide-react";
 import ScreenshotUpload from "../components/ScreenshotUpload";
+import { useDataCache } from "../context/DataCacheContext";
+import { useToast } from "../context/ToastContext";
 
 function ReportPage() {
+  const { invalidate } = useDataCache();
+  const { success: toastSuccess, error: toastError } = useToast();
   const [formData, setFormData] = useState({
     till_number: "",
     phone_number: "",
@@ -16,7 +20,6 @@ function ReportPage() {
   const [extractedText, setExtractedText] = useState("");
   const [screenshotUrl, setScreenshotUrl] = useState(null);
   const [submitting, setSubmitting] = useState(false);
-  const [errorMsg, setErrorMsg] = useState(null);
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -25,7 +28,6 @@ function ReportPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSubmitting(true);
-    setErrorMsg(null);
 
     try {
       const payload = {
@@ -35,11 +37,24 @@ function ReportPage() {
           : formData.what_happened,
         screenshot_url: screenshotUrl || "",
       };
-      await axios.post("http://127.0.0.1:8000/report", payload);
+      const { data } = await axios.post("http://127.0.0.1:8000/report", payload);
+
+      // A new report changes the case list, the aggregate stats, and possibly
+      // the trending ranking. Drop all three so they refetch instead of
+      // serving a cached copy that predates this submission.
+      invalidate("cases");
+      invalidate("insights");
+      invalidate("trending");
+      if (data?.seller_id) invalidate(`seller:${data.seller_id}`);
+
       setSubmitted(true);
+      toastSuccess("Report submitted. Thank you — this helps the next buyer.");
     } catch (err) {
       console.error(err);
-      setErrorMsg("Failed to submit report. Check the backend is running.");
+      toastError(
+        err.response?.data?.detail ||
+          "Couldn't submit your report. Check your connection and try again."
+      );
     } finally {
       setSubmitting(false);
     }
@@ -114,7 +129,7 @@ function ReportPage() {
             className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground outline-none focus:ring-2 focus:ring-ring/50"
           />
         </Field>
-        <Field label="Screenshot evidence (optional)">
+        <Field label="Screenshot evidence (optional)" as="div">
           <ScreenshotUpload
             onTextExtracted={(text) => setExtractedText(text)}
             onImageUploaded={(url) => setScreenshotUrl(url)}
@@ -128,19 +143,20 @@ function ReportPage() {
         >
           {submitting ? "Submitting..." : "Submit Report"}
         </button>
-
-        {errorMsg && <p className="text-sm text-destructive">{errorMsg}</p>}
       </form>
     </div>
   );
 }
 
-function Field({ label, children }) {
+// Pass as="div" when the control isn't a plain input. Wrapping the screenshot
+// uploader in a <label> nests labels, which is invalid, and makes clicking the
+// field title open the file picker.
+function Field({ label, children, as: Wrapper = "label" }) {
   return (
-    <label className="flex flex-col gap-1.5">
+    <Wrapper className="flex flex-col gap-1.5">
       <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</span>
       {children}
-    </label>
+    </Wrapper>
   );
 }
 

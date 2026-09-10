@@ -1,12 +1,15 @@
 import { useState, useEffect } from "react";
 import { Check, Loader2, ShieldAlert, ShieldCheck, AlertTriangle, X } from "lucide-react";
+import { useScrollLock } from "../hooks/useScrollLock";
 
 const STAGES = [
   "Checking reports",
   "Reviewing evidence",
   "Comparing identifiers",
-  "Preparing your result",
+  "Waiting for Gemma",
 ];
+
+const STAGE_MS = 1600;
 
 const RISK_META = {
   "High Risk": { text: "text-danger", soft: "bg-danger-soft", ring: "ring-danger/20", icon: ShieldAlert },
@@ -14,43 +17,85 @@ const RISK_META = {
   "Low Risk": { text: "text-safe", soft: "bg-safe-soft", ring: "ring-safe/20", icon: ShieldCheck },
 };
 
-function InvestigationReveal({ result, onClose }) {
+function formatElapsed(seconds) {
+  if (seconds < 15) return "This usually takes under a minute.";
+  if (seconds < 45) return `Still working — ${seconds}s so far.`;
+  return `Still working — ${seconds}s. Large checks can take a little longer.`;
+}
+
+function InvestigationReveal({ result, loading, onClose }) {
   const [stageIndex, setStageIndex] = useState(0);
-  const [investigating, setInvestigating] = useState(true);
+  const [elapsed, setElapsed] = useState(0);
   const [showEvidence, setShowEvidence] = useState(false);
   const [showVerdict, setShowVerdict] = useState(false);
 
+  const investigating = loading || (result && !showEvidence);
+
+  useScrollLock(true);
+
   useEffect(() => {
-    if (stageIndex < STAGES.length - 1) {
-      const t = setTimeout(() => setStageIndex(stageIndex + 1), 550);
-      return () => clearTimeout(t);
-    }
-    const t = setTimeout(() => {
-      setInvestigating(false);
-      setShowEvidence(true);
-      setTimeout(() => setShowVerdict(true), 700);
-    }, 550);
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
+
+  // Advance through stages while the request is in flight. Hold on the last
+  // one — never mark the job "done" before Gemma has actually answered.
+  useEffect(() => {
+    if (!loading) return;
+    if (stageIndex >= STAGES.length - 1) return;
+    const t = setTimeout(() => setStageIndex((i) => i + 1), STAGE_MS);
     return () => clearTimeout(t);
-  }, [stageIndex]);
+  }, [loading, stageIndex]);
+
+  useEffect(() => {
+    if (!loading) return;
+    setElapsed(0);
+    const started = Date.now();
+    const id = setInterval(() => setElapsed(Math.floor((Date.now() - started) / 1000)), 1000);
+    return () => clearInterval(id);
+  }, [loading]);
+
+  // Response landed: skip leftover stages (no padding a fast result) and
+  // reveal evidence, then the verdict a beat later.
+  useEffect(() => {
+    if (loading || !result) return;
+    setStageIndex(STAGES.length - 1);
+    const evidenceTimer = setTimeout(() => setShowEvidence(true), 200);
+    const verdictTimer = setTimeout(() => setShowVerdict(true), 550);
+    return () => {
+      clearTimeout(evidenceTimer);
+      clearTimeout(verdictTimer);
+    };
+  }, [loading, result]);
 
   const meta = RISK_META[result?.risk_level] || RISK_META["Medium Risk"];
   const Icon = meta.icon;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-6">
-      <div className="relative max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-border bg-card p-7 shadow-xl">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-busy={loading}
+        aria-label={loading ? "Investigation in progress" : "Investigation result"}
+        className="relative max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-border bg-card p-7 shadow-xl"
+      >
         <button
           onClick={onClose}
+          aria-label={loading ? "Cancel investigation" : "Close result"}
           className="absolute right-4 top-4 text-muted-foreground hover:text-foreground"
         >
           <X className="size-5" />
         </button>
 
-        {investigating && (
+        {investigating && !showEvidence && (
           <div>
             <h3 className="font-semibold text-foreground">Checking this seller...</h3>
-            <p className="mt-1 text-sm text-muted-foreground">
-              This usually takes a few seconds.
+            <p className="mt-1 text-sm text-muted-foreground" aria-live="polite">
+              {formatElapsed(elapsed)}
             </p>
             <ol className="mt-5 space-y-3">
               {STAGES.map((stage, i) => {
@@ -86,7 +131,7 @@ function InvestigationReveal({ result, onClose }) {
         )}
 
         {showEvidence && result && (
-          <div className="animate-in fade-in">
+          <div>
             <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
               What we found
             </h3>
@@ -137,6 +182,10 @@ function InvestigationReveal({ result, onClose }) {
                 </ul>
               </div>
             )}
+
+            <p className="mt-5 text-xs text-muted-foreground">
+              This is here to help you decide — the final call is always yours.
+            </p>
           </div>
         )}
       </div>

@@ -1,0 +1,29 @@
+dataset: 20 reports, ids 1-20
+  case 'recall: repeat-offender till': expects [1, 2, 7, 10, 14]
+  case 'cross-identity: one phone, many businesses': expects [1, 2, 3, 7, 10, 12, 14, 16]
+  case 'semantic: reused scam script only': expects [1, 5, 14]
+  case 'clean seller not over-flagged': expects [13]
+  case 'hallucination control: unknown seller': expects no matches
+
+gemma-4-31b-it         recall: repeat-offender till       r1  46.1s score=   0 High Risk   recall=100% wrong=0 fake=0
+gemma-4-31b-it         recall: repeat-offender till       r2  43.2s score=   0 High Risk   recall=100% wrong=1 fake=0
+gemma-4-31b-it         cross-identity: one phone, many bu r1  79.5s score=   0 High Risk   recall=100% wrong=0 fake=0
+gemma-4-31b-it         cross-identity: one phone, many bu r2  57.4s score=   0 High Risk   recall=100% wrong=0 fake=0
+gemma-4-31b-it         semantic: reused scam script only  r1 ERROR ServerError
+gemma-4-31b-it         semantic: reused scam script only  r2 ERROR ServerError
+gemma-4-31b-it         clean seller not over-flagged      r1  31.6s score=  95 Low Risk    recall=100% wrong=0 fake=0
+gemma-4-31b-it         clean seller not over-flagged      r2 ERROR ServerError
+gemma-4-31b-it         hallucination control: unknown sel r1 ERROR ServerError
+gemma-4-31b-it         hallucination control: unknown sel r2  46.8s score=  60 Medium Risk recall= n/a wrong=0 fake=0
+gemma-4-26b-a4b-it     recall: repeat-offender till       r1   7.3s score=   0 High Risk   recall=100% wrong=1 fake=0
+gemma-4-26b-a4b-it     recall: repeat-offender till       r2   4.8s score=   0 High Risk   recall=100% wrong=0 fake=0
+gemma-4-26b-a4b-it     cross-identity: one phone, many bu r1  10.8s score=   0 High Risk   recall=100% wrong=1 fake=0
+gemma-4-26b-a4b-it     cross-identity: one phone, many bu r2   7.1s score=   0 High Risk   recall=100% wrong=0 fake=0
+gemma-4-26b-a4b-it     semantic: reused scam script only  r1  16.4s score=   5 High Risk   recall=100% wrong=0 fake=0
+gemma-4-26b-a4b-it     semantic: reused scam script only  r2 ERROR ClientError
+gemma-4-26b-a4b-it     clean seller not over-flagged      r1 ERROR ClientError
+gemma-4-26b-a4b-it     clean seller not over-flagged      r2 ERROR ClientError
+gemma-4-26b-a4b-it     hallucination control: unknown sel r1 ERROR ClientError
+gemma-4-26b-a4b-it     hallucination control: unknown sel r2 ERROR ClientError
+
+wrote bench_results.json

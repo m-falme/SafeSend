@@ -1,0 +1,25 @@
+{
+  "nav": {
+    "investigate": "Investigate",
+    "cases": "Case Reports",
+    "insights": "Insights",
+    "report": "Report a Seller",
+    "history": "History",
+    "login": "Log in",
+    "logout": "Log out"
+  },
+  "investigate": {
+    "title": "Should you trust this transaction?",
+    "subtitle": "Submit what you know about the seller. Gemma investigates against community-reported evidence and explains what it finds.",
+    "phone": "Phone number",
+    "till": "M-Pesa till number",
+    "handle": "Instagram handle",
+    "business": "Business name",
+    "location": "Pickup location",
+    "notes": "Notes",
+    "chat": "Chat excerpt",
+    "screenshot": "Screenshot evidence",
+    "submit": "Open Investigation",
+    "submitting": "Investigating..."
+  }
+}

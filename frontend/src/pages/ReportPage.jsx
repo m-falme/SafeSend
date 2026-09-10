@@ -1,5 +1,6 @@
 import { useState } from "react";
 import axios from "axios";
+import { Flag, CheckCircle2 } from "lucide-react";
 import ScreenshotUpload from "../components/ScreenshotUpload";
 
 function ReportPage() {
@@ -13,9 +14,9 @@ function ReportPage() {
   });
   const [submitted, setSubmitted] = useState(false);
   const [extractedText, setExtractedText] = useState("");
+  const [screenshotUrl, setScreenshotUrl] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState(null);
-  const [screenshotUrl, setScreenshotUrl] = useState(null);
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -32,7 +33,7 @@ function ReportPage() {
         what_happened: extractedText
           ? `${formData.what_happened}\n\n[From screenshot]: ${extractedText}`
           : formData.what_happened,
-        screenshot_url: screenshotUrl || "",  
+        screenshot_url: screenshotUrl || "",
       };
       await axios.post("http://127.0.0.1:8000/report", payload);
       setSubmitted(true);
@@ -46,78 +47,73 @@ function ReportPage() {
 
   if (submitted) {
     return (
-      <div style={{ padding: "32px 40px", maxWidth: "600px" }}>
-        <div
-          style={{
-            background: "var(--surface)",
-            border: "1px solid var(--clear)",
-            borderRadius: "10px",
-            padding: "28px",
-            textAlign: "center",
+      <div className="mx-auto w-full max-w-lg px-5 py-16 text-center">
+        <span className="mx-auto flex size-14 items-center justify-center rounded-full bg-safe-soft text-safe">
+          <CheckCircle2 className="size-7" />
+        </span>
+        <h2 className="mt-4 text-xl font-semibold text-foreground">Report submitted</h2>
+        <p className="mt-1.5 text-muted-foreground">
+          Thank you — this helps protect the next person from the same seller.
+        </p>
+        <button
+          onClick={() => {
+            setSubmitted(false);
+            setFormData({
+              till_number: "",
+              phone_number: "",
+              instagram_handle: "",
+              business_name: "",
+              pickup_location: "",
+              what_happened: "",
+            });
+            setExtractedText("");
+            setScreenshotUrl(null);
           }}
+          className="mt-6 rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90"
         >
-          <div style={{ fontSize: "32px", marginBottom: "12px" }}>✓</div>
-          <h2 style={{ fontSize: "18px", marginBottom: "8px" }}>Report submitted</h2>
-          <p style={{ color: "var(--text-muted)", fontSize: "14px", marginBottom: "20px" }}>
-            Thank you. This helps protect the next person from the same seller.
-          </p>
-          <button
-            onClick={() => {
-              setSubmitted(false);
-              setFormData({
-                till_number: "",
-                phone_number: "",
-                instagram_handle: "",
-                business_name: "",
-                pickup_location: "",
-                what_happened: "",
-              });
-              setExtractedText("");
-            }}
-            style={{
-              background: "var(--amber)",
-              color: "#0B0D10",
-              border: "none",
-              borderRadius: "8px",
-              padding: "10px 20px",
-              fontSize: "14px",
-              fontWeight: 600,
-            }}
-          >
-            Submit another report
-          </button>
-        </div>
+          Submit another report
+        </button>
       </div>
     );
   }
 
   return (
-    <div style={{ padding: "32px 40px", maxWidth: "640px" }}>
-      <h1 style={{ fontSize: "26px", fontWeight: 500, marginBottom: "6px" }}>Report a Seller</h1>
-      <p style={{ color: "var(--text-muted)", fontSize: "14px", marginBottom: "28px" }}>
+    <div className="mx-auto w-full max-w-xl px-5 py-10 md:px-8">
+      <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+        <Flag className="size-4" />
+        Help protect other buyers
+      </div>
+      <h1 className="mt-2 text-2xl font-semibold tracking-tight text-foreground">Report a Seller</h1>
+      <p className="mt-1.5 text-muted-foreground">
         Had a bad experience? Your report helps the next buyer avoid the same seller.
       </p>
 
-      <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+      <form onSubmit={handleSubmit} className="mt-7 flex flex-col gap-4 rounded-2xl border border-border bg-card p-6">
         <Field label="M-Pesa till number">
-          <input name="till_number" value={formData.till_number} onChange={handleChange} placeholder="e.g. 445566" />
+          <Input name="till_number" value={formData.till_number} onChange={handleChange} placeholder="e.g. 445566" />
         </Field>
         <Field label="Phone number">
-          <input name="phone_number" value={formData.phone_number} onChange={handleChange} placeholder="07XX XXX XXX" />
+          <Input name="phone_number" value={formData.phone_number} onChange={handleChange} placeholder="07XX XXX XXX" />
         </Field>
         <Field label="Instagram handle">
-          <input name="instagram_handle" value={formData.instagram_handle} onChange={handleChange} placeholder="@seller_handle" />
+          <Input name="instagram_handle" value={formData.instagram_handle} onChange={handleChange} placeholder="@seller_handle" />
         </Field>
         <Field label="Business name">
-          <input name="business_name" value={formData.business_name} onChange={handleChange} placeholder="How they identified themselves" />
+          <Input name="business_name" value={formData.business_name} onChange={handleChange} placeholder="How they identified themselves" />
         </Field>
         <Field label="Pickup location">
-          <input name="pickup_location" value={formData.pickup_location} onChange={handleChange} placeholder="Where you were meant to meet" />
+          <Input name="pickup_location" value={formData.pickup_location} onChange={handleChange} placeholder="Where you were meant to meet" />
         </Field>
         <Field label="What happened">
-          <textarea name="what_happened" value={formData.what_happened} onChange={handleChange} rows={4} placeholder="Describe what happened, as clearly as you can" />
+          <textarea
+            name="what_happened"
+            value={formData.what_happened}
+            onChange={handleChange}
+            rows={4}
+            placeholder="Describe what happened, as clearly as you can"
+            className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground outline-none focus:ring-2 focus:ring-ring/50"
+          />
         </Field>
-
         <Field label="Screenshot evidence (optional)">
           <ScreenshotUpload
             onTextExtracted={(text) => setExtractedText(text)}
@@ -128,22 +124,12 @@ function ReportPage() {
         <button
           type="submit"
           disabled={submitting}
-          style={{
-            marginTop: "8px",
-            background: "var(--amber)",
-            color: "#0B0D10",
-            border: "none",
-            borderRadius: "8px",
-            padding: "14px",
-            fontSize: "15px",
-            fontWeight: 600,
-            opacity: submitting ? 0.6 : 1,
-          }}
+          className="mt-2 flex h-12 items-center justify-center rounded-lg bg-primary text-base font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
         >
           {submitting ? "Submitting..." : "Submit Report"}
         </button>
 
-        {errorMsg && <p style={{ color: "var(--risk)", fontSize: "13px" }}>{errorMsg}</p>}
+        {errorMsg && <p className="text-sm text-destructive">{errorMsg}</p>}
       </form>
     </div>
   );
@@ -151,12 +137,19 @@ function ReportPage() {
 
 function Field({ label, children }) {
   return (
-    <label style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-      <span className="mono" style={{ fontSize: "11px", color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
-        {label}
-      </span>
+    <label className="flex flex-col gap-1.5">
+      <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</span>
       {children}
     </label>
+  );
+}
+
+function Input(props) {
+  return (
+    <input
+      {...props}
+      className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none focus:ring-2 focus:ring-ring/50"
+    />
   );
 }
 

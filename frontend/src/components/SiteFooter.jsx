@@ -1,0 +1,51 @@
+import { Link } from "react-router-dom";
+import { ShieldCheck } from "lucide-react";
+
+const columns = [
+  { title: "Product", links: ["Check a seller", "Report a seller", "Case reports", "Insights"] },
+  { title: "Learn", links: ["How it works", "Staying safe online", "Understanding risk"] },
+  { title: "Company", links: ["About", "Contact"] },
+];
+
+function SiteFooter() {
+  return (
+    <footer className="border-t border-border bg-card">
+      <div className="mx-auto grid w-full max-w-6xl gap-8 px-5 py-12 sm:grid-cols-2 md:grid-cols-4">
+        <div className="sm:col-span-2 md:col-span-1">
+          <div className="flex items-center gap-2">
+            <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+              <ShieldCheck className="size-4" />
+            </span>
+            <span className="text-lg font-semibold text-foreground">
+              Safe<span className="text-primary">Send</span>
+            </span>
+          </div>
+          <p className="mt-3 max-w-xs text-sm leading-relaxed text-muted-foreground">
+            Helping Kenyans check who they're dealing with before sending money.
+          </p>
+        </div>
+
+        {columns.map((col) => (
+          <div key={col.title}>
+            <h3 className="text-sm font-semibold text-foreground">{col.title}</h3>
+            <ul className="mt-3 space-y-2.5 text-sm text-muted-foreground">
+              {col.links.map((l) => (
+                <li key={l}>
+                  <Link to="/app" className="hover:text-foreground">{l}</Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+      <div className="border-t border-border">
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-5 py-5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+          <p>SafeSend is an informational tool. It supports your judgement — it does not decide for you.</p>
+          <p>© 2026 SafeSend Kenya.</p>
+        </div>
+      </div>
+    </footer>
+  );
+}
+
+export default SiteFooter;

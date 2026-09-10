@@ -1,30 +1,99 @@
-import { useState, useEffect } from "react";
-import axios from "axios";
+import { TrendingUp } from "lucide-react";
+import Skeleton from "../components/Skeleton";
+import { useCachedFetch } from "../hooks/useCachedFetch";
+
+const RISK_COLORS = {
+  high: "bg-danger",
+  medium: "bg-caution",
+  clean: "bg-safe",
+  unverified: "bg-muted-foreground",
+};
+
+const RISK_LABELS = {
+  high: "High risk",
+  medium: "Medium risk",
+  clean: "Clean record",
+  unverified: "Unverified",
+};
+
+function InsightsSkeleton() {
+  return (
+    <>
+      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+        {Array.from({ length: 3 }).map((_, i) => (
+          <div key={i} className="rounded-2xl border border-border bg-card p-5">
+            <Skeleton className="h-3 w-24" />
+            <Skeleton className="mt-2.5 h-7 w-16" />
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-8 grid gap-6 lg:grid-cols-[1.1fr_1fr]">
+        <div>
+          <Skeleton className="h-4 w-32" />
+          <Skeleton className="mt-3 h-6 w-56" />
+          <div className="mt-6 space-y-4">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i}>
+                <div className="mb-1.5 flex items-center justify-between">
+                  <Skeleton className="h-4 w-28" />
+                  <Skeleton className="h-4 w-10" />
+                </div>
+                <Skeleton className="h-2 w-full rounded-full" />
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-border bg-card p-6">
+          <Skeleton className="h-6 w-36" />
+          <Skeleton className="mt-2 h-4 w-52" />
+          <div className="mt-4 divide-y divide-border">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <div key={i} className="flex items-center gap-4 py-3">
+                <Skeleton className="h-4 w-4" />
+                <div className="min-w-0 flex-1">
+                  <Skeleton className="h-4 w-32" />
+                  <Skeleton className="mt-1.5 h-3.5 w-20" />
+                </div>
+                <Skeleton className="h-6 w-20 rounded-full" />
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
 
 function InsightsPage() {
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const { data, loading, error } = useCachedFetch("insights", "http://127.0.0.1:8000/insights");
 
-  useEffect(() => {
-    axios
-      .get("http://127.0.0.1:8000/insights")
-      .then((res) => setData(res.data))
-      .catch((err) => console.error(err))
-      .finally(() => setLoading(false));
-  }, []);
+  const header = (
+    <>
+      <h1 className="text-2xl font-semibold tracking-tight text-foreground">Insights</h1>
+      <p className="mt-1 text-muted-foreground">
+        A snapshot of what SafeSend has learned from the community so far.
+      </p>
+    </>
+  );
 
   if (loading) {
     return (
-      <div style={{ padding: "32px 40px" }}>
-        <p style={{ color: "var(--text-muted)" }}>Loading insights...</p>
+      <div className="mx-auto w-full max-w-5xl px-5 py-8 md:px-8">
+        {header}
+        <InsightsSkeleton />
       </div>
     );
   }
 
-  if (!data) {
+  if (error || !data) {
     return (
-      <div style={{ padding: "32px 40px" }}>
-        <p style={{ color: "var(--risk)" }}>Could not load insights. Check the backend is running.</p>
+      <div className="mx-auto w-full max-w-5xl px-5 py-8 md:px-8">
+        {header}
+        <p className="mt-6 text-sm text-danger">
+          We couldn't load the insights just now. Please refresh to try again.
+        </p>
       </div>
     );
   }
@@ -32,79 +101,73 @@ function InsightsPage() {
   const { total_reports, unique_sellers, confidence, risk_distribution, most_reported } = data;
 
   return (
-    <div style={{ padding: "32px 40px", maxWidth: "820px" }}>
-      <h1 style={{ fontSize: "26px", fontWeight: 500, marginBottom: "6px" }}>Insights</h1>
-      <p style={{ color: "var(--text-muted)", fontSize: "14px", marginBottom: "28px" }}>
-        Community intelligence — patterns Gemma draws on during every investigation.
-      </p>
+    <div className="mx-auto w-full max-w-5xl px-5 py-8 md:px-8">
+      {header}
 
-      <div style={{ display: "flex", gap: "16px", marginBottom: "32px", flexWrap: "wrap" }}>
-        <StatCard label="Total Reports" value={total_reports} />
-        <StatCard label="Unique Sellers Flagged" value={unique_sellers} />
-        <StatCard label="Confidence" value={confidence} accent="var(--amber)" />
+      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <StatCard label="Total reports" value={total_reports} />
+        <StatCard label="Sellers flagged" value={unique_sellers} />
+        <StatCard label="Confidence" value={confidence} accent />
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "20px" }}>
-        <div
-          style={{
-            background: "var(--surface)",
-            border: "1px solid var(--border)",
-            borderRadius: "10px",
-            padding: "20px",
-          }}
-        >
-          <h3 style={{ fontSize: "14px", marginBottom: "16px", color: "var(--text-muted)" }}>
-            RISK DISTRIBUTION
-          </h3>
-          <RiskBar label="High Risk" count={risk_distribution.high} total={total_reports} color="var(--risk)" />
-          <RiskBar label="Medium Risk" count={risk_distribution.medium} total={total_reports} color="var(--amber)" />
-          <RiskBar label="Clean Record" count={risk_distribution.clean} total={total_reports} color="var(--clear)" />
-          <RiskBar label="Unverified" count={risk_distribution.unverified} total={total_reports} color="var(--text-muted)" />
+      <div className="mt-8 grid gap-6 lg:grid-cols-[1.1fr_1fr]">
+        <div>
+          <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+            <TrendingUp className="size-4" />
+            Risk breakdown
+          </div>
+          <h2 className="mt-2 text-lg font-semibold text-foreground">
+            How reported sellers are rated
+          </h2>
+
+          <div className="mt-6 space-y-4">
+            {["high", "medium", "clean", "unverified"].map((key) => {
+              const count = risk_distribution[key] || 0;
+              const pct = total_reports ? Math.round((count / total_reports) * 100) : 0;
+              return (
+                <div key={key}>
+                  <div className="mb-1.5 flex items-center justify-between text-sm">
+                    <span className="flex items-center gap-2 text-foreground">
+                      <span className={`size-2.5 rounded-full ${RISK_COLORS[key]}`} />
+                      {RISK_LABELS[key]}
+                    </span>
+                    <span className="font-mono text-muted-foreground">{pct}%</span>
+                  </div>
+                  <div className="h-2 overflow-hidden rounded-full bg-muted">
+                    <div className={`h-full rounded-full ${RISK_COLORS[key]}`} style={{ width: `${pct}%` }} />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
 
-        <div
-          style={{
-            background: "var(--surface)",
-            border: "1px solid var(--border)",
-            borderRadius: "10px",
-            padding: "20px",
-          }}
-        >
-          <h3 style={{ fontSize: "14px", marginBottom: "16px", color: "var(--text-muted)" }}>
-            MOST REPORTED TILLS
-          </h3>
+        <div className="rounded-2xl border border-border bg-card p-6">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-semibold text-foreground">Most reported</h2>
+          </div>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Sellers with the most repeated reports.
+          </p>
+
           {most_reported.length === 0 && (
-            <p style={{ fontSize: "13px", color: "var(--text-muted)" }}>No data yet.</p>
+            <p className="mt-4 text-sm text-muted-foreground">No data yet.</p>
           )}
-          {most_reported.map((item) => (
-            <div
-              key={item.till}
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                padding: "8px 0",
-                borderBottom: "1px solid var(--border)",
-              }}
-            >
-              <div>
-                <div className="mono" style={{ fontSize: "13px" }}>{item.till}</div>
-                <div style={{ fontSize: "11px", color: "var(--text-muted)" }}>{item.business}</div>
-              </div>
-              <div
-                className="mono"
-                style={{
-                  fontSize: "12px",
-                  color: "var(--risk)",
-                  background: "rgba(229,72,77,0.1)",
-                  padding: "2px 8px",
-                  borderRadius: "999px",
-                }}
-              >
-                {item.count} reports
-              </div>
-            </div>
-          ))}
+
+          <ul className="mt-4 divide-y divide-border">
+            {most_reported.map((item, i) => (
+              <li key={item.till} className="flex items-center gap-4 py-3">
+                <span className="w-4 font-mono text-sm text-muted-foreground">{i + 1}</span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-medium text-foreground">{item.business || "Unknown"}</p>
+                  <p className="truncate text-sm text-muted-foreground">Till {item.till}</p>
+                </div>
+                <span className="rounded-full bg-danger-soft px-2.5 py-1 text-xs font-medium text-danger">
+                  {item.count} reports
+                </span>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
     </div>
@@ -113,34 +176,10 @@ function InsightsPage() {
 
 function StatCard({ label, value, accent }) {
   return (
-    <div
-      style={{
-        background: "var(--surface)",
-        border: "1px solid var(--border)",
-        borderRadius: "10px",
-        padding: "18px 24px",
-        flex: 1,
-        minWidth: "160px",
-      }}
-    >
-      <div className="mono" style={{ fontSize: "11px", color: "var(--text-muted)", marginBottom: "6px" }}>
-        {label.toUpperCase()}
-      </div>
-      <div style={{ fontSize: "26px", fontWeight: 600, color: accent || "var(--text)" }}>{value}</div>
-    </div>
-  );
-}
-
-function RiskBar({ label, count, total, color }) {
-  const pct = total ? Math.round((count / total) * 100) : 0;
-  return (
-    <div style={{ marginBottom: "14px" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", fontSize: "12px", marginBottom: "4px" }}>
-        <span>{label}</span>
-        <span className="mono" style={{ color: "var(--text-muted)" }}>{count} ({pct}%)</span>
-      </div>
-      <div style={{ background: "var(--bg)", borderRadius: "999px", height: "6px", overflow: "hidden" }}>
-        <div style={{ width: `${pct}%`, background: color, height: "100%" }} />
+    <div className="rounded-2xl border border-border bg-card p-5">
+      <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</div>
+      <div className={`mt-1.5 text-2xl font-semibold ${accent ? "text-primary" : "text-foreground"}`}>
+        {value}
       </div>
     </div>
   );

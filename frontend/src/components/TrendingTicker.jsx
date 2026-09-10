@@ -1,69 +1,27 @@
-import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import axios from "axios";
+import { TrendingUp } from "lucide-react";
+import { useCachedFetch } from "../hooks/useCachedFetch";
 
 function TrendingTicker() {
-  const [items, setItems] = useState([]);
-
-  useEffect(() => {
-    axios
-      .get("http://127.0.0.1:8000/trending")
-      .then((res) => setItems(res.data))
-      .catch((err) => console.error(err));
-  }, []);
+  const { data } = useCachedFetch("trending", "http://127.0.0.1:8000/trending");
+  const items = data || [];
 
   if (items.length === 0) return null;
 
   const loopItems = [...items, ...items];
 
   return (
-    <div
-      style={{
-        overflow: "hidden",
-        borderBottom: "1px solid var(--border)",
-        background: "var(--surface)",
-        padding: "10px 0",
-      }}
-    >
-      <div
-        style={{
-          display: "flex",
-          gap: "12px",
-          width: "max-content",
-          animation: "ticker-scroll 40s linear infinite",
-        }}
-      >
+    <div className="overflow-hidden border-b border-border bg-card py-2.5">
+      <div className="flex w-max animate-[ticker-scroll_40s_linear_infinite] gap-3">
         {loopItems.map((item, i) => (
           <Link
             key={`${item.id}-${i}`}
-            to={`/sellers/${item.id}`}
-            className="mono"
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "8px",
-              padding: "6px 14px",
-              background: "var(--bg)",
-              border: "1px solid var(--border)",
-              borderRadius: "999px",
-              fontSize: "12px",
-              color: "var(--text)",
-              textDecoration: "none",
-              whiteSpace: "nowrap",
-              flexShrink: 0,
-            }}
+            to={`/app/sellers/${item.id}`}
+            className="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-border bg-background px-3.5 py-1.5 text-xs text-foreground hover:border-primary/40"
           >
-            <span
-              style={{
-                width: "6px",
-                height: "6px",
-                borderRadius: "50%",
-                background: "var(--risk)",
-                display: "inline-block",
-              }}
-            />
+            <TrendingUp className="size-3.5 text-primary" />
             {item.business_name || "Unknown"} · Till {item.till_number || "N/A"}
-            <span style={{ color: "var(--text-muted)" }}>{item.report_count} reports</span>
+            <span className="text-muted-foreground">{item.report_count} reports</span>
           </Link>
         ))}
       </div>

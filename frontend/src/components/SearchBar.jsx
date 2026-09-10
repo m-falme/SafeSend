@@ -1,8 +1,9 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import axios from "axios";
+import { Search } from "lucide-react";
 
-function SearchBar({ placeholder = "Search by till, phone, handle, or business name", maxWidth = "400px" }) {
+function SearchBar({ placeholder = "Search by name, till number, phone, or handle", maxWidth = "480px" }) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState([]);
   const [searching, setSearching] = useState(false);
@@ -12,7 +13,6 @@ function SearchBar({ placeholder = "Search by till, phone, handle, or business n
       setResults([]);
       return;
     }
-
     setSearching(true);
     const timer = setTimeout(() => {
       axios
@@ -21,62 +21,37 @@ function SearchBar({ placeholder = "Search by till, phone, handle, or business n
         .catch((err) => console.error(err))
         .finally(() => setSearching(false));
     }, 300);
-
     return () => clearTimeout(timer);
   }, [query]);
 
   return (
-    <div style={{ position: "relative", maxWidth }}>
-      <input
-        type="text"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder={placeholder}
-        style={{ width: "100%" }}
-      />
+    <div className="relative" style={{ maxWidth }}>
+      <div className="flex items-center gap-2.5 rounded-xl border border-border bg-card px-3.5 py-2.5 shadow-sm">
+        <Search className="size-5 shrink-0 text-muted-foreground" />
+        <input
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={placeholder}
+          className="h-6 w-full bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
+        />
+      </div>
 
       {query.trim().length >= 2 && (
-        <div
-          style={{
-            position: "absolute",
-            top: "calc(100% + 4px)",
-            left: 0,
-            right: 0,
-            background: "var(--surface)",
-            border: "1px solid var(--border)",
-            borderRadius: "8px",
-            overflow: "hidden",
-            zIndex: 10,
-            maxHeight: "280px",
-            overflowY: "auto",
-          }}
-        >
-          {searching && (
-            <div style={{ padding: "12px", fontSize: "13px", color: "var(--text-muted)" }}>
-              Searching...
-            </div>
-          )}
+        <div className="absolute left-0 right-0 top-[calc(100%+6px)] z-10 max-h-72 overflow-y-auto rounded-xl border border-border bg-card shadow-lg">
+          {searching && <div className="p-3 text-sm text-muted-foreground">Searching...</div>}
           {!searching && results.length === 0 && (
-            <div style={{ padding: "12px", fontSize: "13px", color: "var(--text-muted)" }}>
-              No matches found.
-            </div>
+            <div className="p-3 text-sm text-muted-foreground">No matches found.</div>
           )}
           {!searching &&
             results.map((s) => (
               <Link
                 key={s.id}
-                to={`/sellers/${s.id}`}
+                to={`/app/sellers/${s.id}`}
                 onClick={() => setQuery("")}
-                style={{
-                  display: "block",
-                  padding: "10px 12px",
-                  textDecoration: "none",
-                  color: "var(--text)",
-                  borderBottom: "1px solid var(--border)",
-                }}
+                className="block border-b border-border px-3.5 py-2.5 last:border-b-0 hover:bg-accent"
               >
-                <div style={{ fontSize: "13px", fontWeight: 600 }}>{s.business_name || "Unknown"}</div>
-                <div className="mono" style={{ fontSize: "11px", color: "var(--text-muted)" }}>
+                <div className="text-sm font-medium text-foreground">{s.business_name || "Unknown"}</div>
+                <div className="font-mono text-xs text-muted-foreground">
                   Till {s.till_number || "N/A"} · {s.report_count} report{s.report_count !== 1 ? "s" : ""}
                 </div>
               </Link>

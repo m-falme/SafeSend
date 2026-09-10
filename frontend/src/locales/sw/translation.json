@@ -1,0 +1,25 @@
+{
+  "nav": {
+    "investigate": "Chunguza",
+    "cases": "Ripoti za Kesi",
+    "insights": "Maarifa",
+    "report": "Ripoti Muuzaji",
+    "history": "Historia",
+    "login": "Ingia",
+    "logout": "Toka"
+  },
+  "investigate": {
+    "title": "Je, unapaswa kuamini muamala huu?",
+    "subtitle": "Wasilisha unachojua kuhusu muuzaji. Gemma huchunguza dhidi ya ushahidi ulioripotiwa na jamii na kueleza matokeo yake.",
+    "phone": "Nambari ya simu",
+    "till": "Nambari ya till ya M-Pesa",
+    "handle": "Jina la Instagram",
+    "business": "Jina la biashara",
+    "location": "Mahali pa kukutana",
+    "notes": "Maelezo mengine",
+    "chat": "Sehemu ya mazungumzo",
+    "screenshot": "Ushahidi wa picha",
+    "submit": "Fanya Uchunguzi",
+    "submitting": "Inachunguza..."
+  }
+}

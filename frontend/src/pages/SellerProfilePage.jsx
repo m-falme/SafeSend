@@ -1,169 +1,286 @@
-import { useState, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
-import axios from "axios";
+import Skeleton from "../components/Skeleton";
+import { useCachedFetch } from "../hooks/useCachedFetch";
+import {
+  ShieldCheck,
+  ShieldAlert,
+  ShieldX,
+  AlertTriangle,
+  MapPin,
+  Tag,
+  Info,
+} from "lucide-react";
 
-const RISK_COLOR = {
-  high: "var(--risk)",
-  medium: "var(--amber)",
-  clean: "var(--clear)",
-  unverified: "var(--text-muted)",
+const RISK_META = {
+  high: {
+    label: "High Risk",
+    text: "text-danger",
+    soft: "bg-danger-soft",
+    ring: "ring-danger/20",
+    icon: ShieldAlert,
+    gauge: "var(--danger)",
+  },
+  medium: {
+    label: "Medium Risk",
+    text: "text-caution-foreground",
+    soft: "bg-caution-soft",
+    ring: "ring-caution/25",
+    icon: AlertTriangle,
+    gauge: "var(--caution)",
+  },
+  clean: {
+    label: "Looks Clean",
+    text: "text-safe",
+    soft: "bg-safe-soft",
+    ring: "ring-safe/20",
+    icon: ShieldCheck,
+    gauge: "var(--safe)",
+  },
+  unverified: {
+    label: "Not Enough Info",
+    text: "text-muted-foreground",
+    soft: "bg-muted",
+    ring: "ring-border",
+    icon: ShieldX,
+    gauge: "var(--muted-foreground)",
+  },
 };
 
-const RISK_LABEL = {
-  high: "High Risk",
-  medium: "Medium Risk",
-  clean: "Clean Record",
-  unverified: "Unverified",
-};
+function SellerProfileSkeleton() {
+  return (
+    <div className="mx-auto w-full max-w-4xl px-5 py-8 md:px-8">
+      <div className="flex items-start gap-4">
+        <Skeleton className="size-14 shrink-0 rounded-2xl" />
+        <div className="flex-1">
+          <Skeleton className="h-8 w-56" />
+          <Skeleton className="mt-2.5 h-4 w-44" />
+        </div>
+      </div>
+
+      <section className="mt-7 grid gap-6 rounded-2xl border border-border bg-card p-6 md:grid-cols-[220px_1fr] md:p-8">
+        <div className="flex flex-col items-center justify-center gap-2">
+          <Skeleton className="h-28 w-[220px] rounded-2xl" />
+        </div>
+        <div className="flex flex-col justify-center gap-3 border-t border-border pt-6 md:border-l md:border-t-0 md:pl-8 md:pt-0">
+          <Skeleton className="h-7 w-32 rounded-full" />
+          <Skeleton className="h-6 w-64" />
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="h-4 w-3/4" />
+        </div>
+      </section>
+
+      <div className="mt-6 flex flex-wrap gap-4">
+        <Skeleton className="h-4 w-24" />
+        <Skeleton className="h-4 w-36" />
+      </div>
+
+      <section className="mt-10">
+        <Skeleton className="h-6 w-52" />
+        <Skeleton className="mt-2 h-4 w-64" />
+        <div className="mt-4 space-y-3">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="rounded-xl border border-border bg-card p-4">
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex-1">
+                  <Skeleton className="h-4 w-full" />
+                  <Skeleton className="mt-2 h-4 w-2/3" />
+                </div>
+                <Skeleton className="h-6 w-24 shrink-0 rounded-full" />
+              </div>
+              <Skeleton className="mt-4 h-3.5 w-24" />
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
 
 function SellerProfilePage() {
   const { sellerId } = useParams();
-  const [seller, setSeller] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  useEffect(() => {
-    axios
-      .get(`http://127.0.0.1:8000/sellers/${sellerId}`)
-      .then((res) => setSeller(res.data))
-      .catch(() => setError("Seller not found"))
-      .finally(() => setLoading(false));
-  }, [sellerId]);
+  const {
+    data: seller,
+    loading,
+    error,
+  } = useCachedFetch(`seller:${sellerId}`, `http://127.0.0.1:8000/sellers/${sellerId}`);
 
   if (loading) {
-    return (
-      <div style={{ padding: "32px 40px" }}>
-        <p style={{ color: "var(--text-muted)" }}>Loading seller profile...</p>
-      </div>
-    );
+    return <SellerProfileSkeleton />;
   }
 
   if (error || !seller) {
     return (
-      <div style={{ padding: "32px 40px" }}>
-        <p style={{ color: "var(--risk)" }}>{error || "Something went wrong."}</p>
-        <Link to="/cases" style={{ color: "var(--amber)", fontSize: "13px" }}>← Back to Case Reports</Link>
+      <div className="px-6 py-10">
+        <p className="text-destructive">
+          {error?.response?.status === 404 ? "Seller not found." : "Something went wrong."}
+        </p>
+        <Link to="/app/cases" className="text-sm text-primary hover:underline">← Back to Case Reports</Link>
       </div>
     );
   }
 
   const dominant = Object.entries(seller.risk_distribution).sort((a, b) => b[1] - a[1])[0];
-  const dominantRisk = dominant ? dominant[0] : "unverified";
+  const dominantKey = dominant ? dominant[0] : "unverified";
+  const meta = RISK_META[dominantKey];
+  const Icon = meta.icon;
+
+  const score = Math.max(
+    5,
+    100 - Math.round((seller.risk_distribution.high / Math.max(seller.total_reports, 1)) * 100)
+  );
 
   return (
-    <div style={{ padding: "32px 40px", maxWidth: "820px" }}>
-      <Link to="/cases" style={{ color: "var(--text-muted)", fontSize: "13px", textDecoration: "none" }}>
-        ← Back to Case Reports
-      </Link>
-
-      <div
-        style={{
-          background: "var(--surface)",
-          border: "1px solid var(--border)",
-          borderRadius: "14px",
-          padding: "28px",
-          marginTop: "16px",
-          marginBottom: "28px",
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "10px" }}>
-          <span
-            style={{
-              width: "10px",
-              height: "10px",
-              borderRadius: "50%",
-              background: RISK_COLOR[dominantRisk],
-              display: "inline-block",
-            }}
-          />
-          <span className="mono" style={{ fontSize: "12px", color: RISK_COLOR[dominantRisk], fontWeight: 600 }}>
-            {RISK_LABEL[dominantRisk]}
-          </span>
-        </div>
-
-        <h1 style={{ fontSize: "26px", fontWeight: 500, marginBottom: "4px" }}>
-          {seller.business_name || "Unknown business"}
-        </h1>
-        <p className="mono" style={{ fontSize: "13px", color: "var(--text-muted)", marginBottom: "20px" }}>
-          {seller.instagram_handle || "no handle"} · Till {seller.till_number || "N/A"} · {seller.phone_number || "no phone"}
-        </p>
-
-        <div style={{ display: "flex", gap: "24px", flexWrap: "wrap" }}>
-          <Stat label="Total Reports" value={seller.total_reports} />
-          <Stat label="High Risk" value={seller.risk_distribution.high} color="var(--risk)" />
-          <Stat label="Location" value={seller.pickup_location || "Unknown"} />
+    <div className="mx-auto w-full max-w-4xl px-5 py-8 md:px-8">
+      <div className="flex items-start gap-4">
+        <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-lg font-semibold text-primary">
+          {(seller.business_name || "??").slice(0, 2).toUpperCase()}
+        </span>
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+            {seller.business_name || "Unknown business"}
+          </h1>
+          <p className="mt-1 flex flex-wrap items-center gap-x-2 text-muted-foreground">
+            <span>{seller.instagram_handle || "no handle"}</span>
+            <span className="text-border">·</span>
+            <span className="font-mono">{seller.phone_number || "no phone"}</span>
+          </p>
         </div>
       </div>
 
-      <h2 style={{ fontSize: "18px", fontWeight: 600, marginBottom: "16px" }}>
-        All Reports ({seller.reports.length})
-      </h2>
+      {/* Assessment hero */}
+      <section className="mt-7 grid gap-6 rounded-2xl border border-border bg-card p-6 md:grid-cols-[220px_1fr] md:p-8">
+        <div className="flex flex-col items-center justify-center gap-2">
+          <RiskGauge score={score} color={meta.gauge} />
+        </div>
 
-      <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-        {seller.reports.map((r) => (
-          <div
-            key={r.id}
-            style={{
-              background: "var(--surface)",
-              border: "1px solid var(--border)",
-              borderRadius: "10px",
-              padding: "18px",
-            }}
-          >
-            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "8px" }}>
-              <span className="mono" style={{ fontSize: "11px", color: RISK_COLOR[r.risk_level] || "var(--text-muted)" }}>
-                {RISK_LABEL[r.risk_level] || "Unverified"}
-              </span>
-              <span style={{ fontSize: "11px", color: "var(--text-muted)" }}>
-                {r.created_at ? new Date(r.created_at).toLocaleDateString() : ""}
-              </span>
-            </div>
-
-            <p style={{ fontSize: "14px", marginBottom: "8px" }}>{r.description}</p>
-
-            {r.chat_excerpt && (
-              <div
-                className="mono"
-                style={{
-                  fontSize: "12px",
-                  color: "var(--text-muted)",
-                  background: "var(--bg)",
-                  border: "1px solid var(--border)",
-                  borderRadius: "6px",
-                  padding: "10px",
-                  marginBottom: "8px",
-                }}
-              >
-                "{r.chat_excerpt}"
-              </div>
-            )}
-
-            {r.screenshot_url && (
-              <img
-                src={r.screenshot_url}
-                alt="Submitted evidence"
-                style={{
-                  maxWidth: "220px",
-                  borderRadius: "8px",
-                  border: "1px solid var(--border)",
-                  marginTop: "8px",
-                }}
-              />
-            )}
+        <div className="flex flex-col justify-center border-t border-border pt-6 md:border-l md:border-t-0 md:pl-8 md:pt-0">
+          <div className={`inline-flex w-fit items-center gap-2 rounded-full px-3 py-1 text-sm font-medium ring-1 ring-inset ${meta.soft} ${meta.text} ${meta.ring}`}>
+            <Icon className="size-4" />
+            {meta.label}
           </div>
-        ))}
+          <h2 className="mt-3 text-xl font-semibold text-foreground">
+            {dominantKey === "high"
+              ? "We'd be careful sending money here."
+              : dominantKey === "clean"
+              ? "No problems reported so far."
+              : "Mixed signals — decide carefully."}
+          </h2>
+          <p className="mt-2 leading-relaxed text-muted-foreground">
+            <span className="font-medium text-foreground">{seller.total_reports}</span> report
+            {seller.total_reports !== 1 ? "s" : ""} found for this seller
+            {seller.risk_distribution.high > 0 && (
+              <> — <span className="font-medium text-foreground">{seller.risk_distribution.high}</span> describe money sent with no goods delivered.</>
+            )}
+          </p>
+          <p className="mt-3 text-sm text-muted-foreground">
+            This is here to help you decide — the final call is always yours.
+          </p>
+        </div>
+      </section>
+
+      {/* Details row */}
+      <div className="mt-6 flex flex-wrap gap-4 text-sm text-muted-foreground">
+        <span className="inline-flex items-center gap-1.5">
+          <Tag className="size-4" /> Till {seller.till_number || "N/A"}
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <MapPin className="size-4" /> {seller.pickup_location || "Unknown location"}
+        </span>
       </div>
+
+      {/* Guidance if risky */}
+      {dominantKey === "high" && (
+        <section className="mt-8 rounded-2xl border border-primary/20 bg-primary/5 p-6">
+          <h2 className="flex items-center gap-2 font-semibold text-foreground">
+            <Info className="size-4 text-primary" />
+            If you still want to go ahead
+          </h2>
+          <ul className="mt-4 space-y-3">
+            {[
+              "Don't pay the full amount before you see the item.",
+              "Meet somewhere public, or ask for delivery on payment.",
+              "Keep every chat message and M-Pesa message you get.",
+            ].map((g) => (
+              <li key={g} className="flex items-start gap-3 text-sm text-foreground">
+                <span className="mt-2 size-1.5 shrink-0 rounded-full bg-primary" />
+                <span className="leading-relaxed">{g}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {/* Reports */}
+      <section className="mt-10">
+        <h2 className="text-lg font-semibold text-foreground">What people have reported</h2>
+        <p className="mt-1 text-sm text-muted-foreground">Every report submitted about this seller.</p>
+
+        <div className="mt-4 space-y-3">
+          {seller.reports.map((r) => {
+            const rMeta = RISK_META[r.risk_level] || RISK_META.unverified;
+            return (
+              <div key={r.id} className="rounded-xl border border-border bg-card p-4">
+                <div className="flex items-start justify-between gap-4">
+                  <p className="text-sm leading-relaxed text-foreground">{r.description}</p>
+                  <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${rMeta.soft} ${rMeta.text} ${rMeta.ring}`}>
+                    {rMeta.label}
+                  </span>
+                </div>
+
+                {r.chat_excerpt && (
+                  <div className="mt-3 rounded-lg border border-border bg-muted/50 p-3 font-mono text-xs leading-relaxed text-foreground">
+                    "{r.chat_excerpt}"
+                  </div>
+                )}
+
+                {r.screenshot_url && (
+                  <img
+                    src={r.screenshot_url}
+                    alt="Submitted evidence"
+                    className="mt-3 max-w-[200px] rounded-lg border border-border"
+                  />
+                )}
+
+                <div className="mt-3 border-t border-border pt-2 text-xs text-muted-foreground">
+                  {r.created_at ? new Date(r.created_at).toLocaleDateString() : ""}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      <p className="mt-10 text-center text-xs leading-relaxed text-muted-foreground">
+        SafeSend summarises community reports to help you decide. It can be incomplete, and it doesn't prove
+        guilt. Always use your own judgement before sending money.
+      </p>
     </div>
   );
 }
 
-function Stat({ label, value, color }) {
+function RiskGauge({ score, color }) {
+  const radius = 78;
+  const circumference = Math.PI * radius;
+  const progress = Math.min(Math.max(score, 0), 100) / 100;
+  const dash = circumference * progress;
+
   return (
-    <div>
-      <div className="mono" style={{ fontSize: "11px", color: "var(--text-muted)", marginBottom: "4px" }}>
-        {label.toUpperCase()}
+    <div className="relative flex flex-col items-center">
+      <svg viewBox="0 0 200 116" className="w-full max-w-[220px]">
+        <path d="M 22 100 A 78 78 0 0 1 178 100" fill="none" stroke="var(--muted)" strokeWidth="14" strokeLinecap="round" />
+        <path
+          d="M 22 100 A 78 78 0 0 1 178 100"
+          fill="none"
+          stroke={color}
+          strokeWidth="14"
+          strokeLinecap="round"
+          strokeDasharray={`${dash} ${circumference}`}
+        />
+      </svg>
+      <div className="-mt-12 flex flex-col items-center">
+        <span className="font-mono text-3xl font-semibold text-foreground">{score}</span>
+        <span className="text-xs uppercase tracking-wide text-muted-foreground">trust score</span>
       </div>
-      <div style={{ fontSize: "18px", fontWeight: 600, color: color || "var(--text)" }}>{value}</div>
     </div>
   );
 }

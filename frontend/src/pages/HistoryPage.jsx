@@ -1,61 +1,69 @@
-import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import axios from "axios";
+import { Clock, ShieldCheck, ShieldAlert, AlertTriangle } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import Skeleton from "../components/Skeleton";
+import { useCachedFetch } from "../hooks/useCachedFetch";
 
-const RISK_COLOR = {
-  "High Risk": "var(--risk)",
-  "Medium Risk": "var(--amber)",
-  "Low Risk": "var(--clear)",
+const RISK_META = {
+  "High Risk": { text: "text-danger", soft: "bg-danger-soft", ring: "ring-danger/20", icon: ShieldAlert },
+  "Medium Risk": { text: "text-caution-foreground", soft: "bg-caution-soft", ring: "ring-caution/25", icon: AlertTriangle },
+  "Low Risk": { text: "text-safe", soft: "bg-safe-soft", ring: "ring-safe/20", icon: ShieldCheck },
 };
+
+function HistorySkeleton() {
+  return (
+    <div className="mt-6 space-y-4">
+      {Array.from({ length: 3 }).map((_, i) => (
+        <div key={i} className="rounded-2xl border border-border bg-card p-5">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <Skeleton className="h-6 w-28 rounded-full" />
+              <Skeleton className="mt-2 h-3.5 w-36" />
+            </div>
+            <Skeleton className="h-7 w-10" />
+          </div>
+          <Skeleton className="mt-4 h-4 w-full" />
+          <Skeleton className="mt-2 h-4 w-4/5" />
+          <Skeleton className="mt-4 h-3.5 w-40" />
+        </div>
+      ))}
+    </div>
+  );
+}
 
 function HistoryPage() {
   const { token, user, loading: authLoading } = useAuth();
-  const [investigations, setInvestigations] = useState([]);
-  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    if (!token) {
-      setLoading(false);
-      return;
-    }
-
-    axios
-      .get("http://127.0.0.1:8000/my-investigations", {
-        headers: { Authorization: `Bearer ${token}` },
-      })
-      .then((res) => setInvestigations(res.data))
-      .catch((err) => console.error(err))
-      .finally(() => setLoading(false));
-  }, [token]);
+  // Key is scoped to the token so one account's history can never be served
+  // from cache to the next account signed in during the same session.
+  const { data, loading } = useCachedFetch(
+    `my-investigations:${token}`,
+    token ? "http://127.0.0.1:8000/my-investigations" : null,
+    { headers: { Authorization: `Bearer ${token}` } }
+  );
+  const investigations = data || [];
 
   if (authLoading || loading) {
     return (
-      <div style={{ padding: "32px 40px" }}>
-        <p style={{ color: "var(--text-muted)" }}>Loading...</p>
+      <div className="mx-auto w-full max-w-3xl px-5 py-8 md:px-8">
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">Investigation History</h1>
+        <p className="mt-1 text-muted-foreground">Every investigation you've run, saved to your account.</p>
+        <HistorySkeleton />
       </div>
     );
   }
 
   if (!user) {
     return (
-      <div style={{ padding: "32px 40px", maxWidth: "500px" }}>
-        <h1 style={{ fontSize: "22px", marginBottom: "8px" }}>Investigation History</h1>
-        <p style={{ color: "var(--text-muted)", fontSize: "14px", marginBottom: "20px" }}>
-          Log in to see your past investigations.
-        </p>
+      <div className="mx-auto w-full max-w-md px-5 py-16 text-center">
+        <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
+          <Clock className="size-6" />
+        </span>
+        <h1 className="mt-4 text-xl font-semibold text-foreground">Investigation History</h1>
+        <p className="mt-1.5 text-muted-foreground">Log in to see your past investigations.</p>
         <Link
           to="/auth"
-          style={{
-            display: "inline-block",
-            background: "var(--amber)",
-            color: "#0B0D10",
-            borderRadius: "8px",
-            padding: "10px 20px",
-            fontSize: "14px",
-            fontWeight: 600,
-            textDecoration: "none",
-          }}
+          className="mt-5 inline-block rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90"
         >
           Log in
         </Link>
@@ -64,62 +72,48 @@ function HistoryPage() {
   }
 
   return (
-    <div style={{ padding: "32px 40px", maxWidth: "760px" }}>
-      <h1 style={{ fontSize: "26px", fontWeight: 500, marginBottom: "6px" }}>Investigation History</h1>
-      <p style={{ color: "var(--text-muted)", fontSize: "14px", marginBottom: "28px" }}>
-        Every investigation you've run, saved to your account.
-      </p>
+    <div className="mx-auto w-full max-w-3xl px-5 py-8 md:px-8">
+      <h1 className="text-2xl font-semibold tracking-tight text-foreground">Investigation History</h1>
+      <p className="mt-1 text-muted-foreground">Every investigation you've run, saved to your account.</p>
 
       {investigations.length === 0 && (
-        <p style={{ color: "var(--text-muted)", fontSize: "14px" }}>
+        <p className="mt-8 text-sm text-muted-foreground">
           No investigations yet. Run one from the Investigate page.
         </p>
       )}
 
-      <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
-        {investigations.map((inv) => (
-          <div
-            key={inv.id}
-            style={{
-              background: "var(--surface)",
-              border: "1px solid var(--border)",
-              borderRadius: "10px",
-              padding: "18px",
-            }}
-          >
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "8px" }}>
-              <div>
-                <span
-                  className="mono"
-                  style={{
-                    fontSize: "12px",
-                    color: RISK_COLOR[inv.risk_level] || "var(--text-muted)",
-                    fontWeight: 600,
-                  }}
-                >
-                  {inv.risk_level || "Unknown"}
-                </span>
-                <div style={{ fontSize: "13px", color: "var(--text-muted)", marginTop: "2px" }}>
-                  {inv.created_at ? new Date(inv.created_at).toLocaleString() : ""}
+      <div className="mt-6 space-y-4">
+        {investigations.map((inv) => {
+          const meta = RISK_META[inv.risk_level] || RISK_META["Medium Risk"];
+          const Icon = meta.icon;
+          return (
+            <div key={inv.id} className="rounded-2xl border border-border bg-card p-5">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${meta.soft} ${meta.text} ${meta.ring}`}>
+                    <Icon className="size-3.5" />
+                    {inv.risk_level || "Unknown"}
+                  </span>
+                  <div className="mt-1.5 text-xs text-muted-foreground">
+                    {inv.created_at ? new Date(inv.created_at).toLocaleString() : ""}
+                  </div>
+                </div>
+                <div className="font-mono text-xl font-semibold text-foreground">
+                  {inv.trust_score ?? "—"}
                 </div>
               </div>
-              <div style={{ fontSize: "20px", fontWeight: 600, fontFamily: "var(--font-display)" }}>
-                {inv.trust_score !== null ? inv.trust_score : "—"}
-              </div>
+
+              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{inv.reasoning}</p>
+
+              {inv.submitted_evidence && (
+                <div className="mt-3 font-mono text-xs text-muted-foreground">
+                  {inv.submitted_evidence.till_number && `Till: ${inv.submitted_evidence.till_number}  `}
+                  {inv.submitted_evidence.phone_number && `Phone: ${inv.submitted_evidence.phone_number}`}
+                </div>
+              )}
             </div>
-
-            <p style={{ fontSize: "13px", color: "var(--text-muted)", lineHeight: 1.5, margin: "8px 0" }}>
-              {inv.reasoning}
-            </p>
-
-            {inv.submitted_evidence && (
-              <div className="mono" style={{ fontSize: "11px", color: "var(--text-muted)", marginTop: "8px" }}>
-                {inv.submitted_evidence.till_number && `Till: ${inv.submitted_evidence.till_number}  `}
-                {inv.submitted_evidence.phone_number && `Phone: ${inv.submitted_evidence.phone_number}`}
-              </div>
-            )}
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

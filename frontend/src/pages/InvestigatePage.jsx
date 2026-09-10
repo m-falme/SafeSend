@@ -1,15 +1,12 @@
 import { useState } from "react";
 import axios from "axios";
-import InvestigationReveal from "../components/InvestigationReveal";
+import { Search, ShieldCheck, FileSearch, MessageSquareWarning } from "lucide-react";
 import ScreenshotUpload from "../components/ScreenshotUpload";
 import TrendingTicker from "../components/TrendingTicker";
 import SearchBar from "../components/SearchBar";
+import InvestigationReveal from "../components/InvestigationReveal";
 
 function InvestigatePage() {
-  const [caseNumber] = useState(() =>
-    "SS-" + Math.floor(100000 + Math.random() * 900000)
-  );
-
   const [formData, setFormData] = useState({
     phone_number: "",
     till_number: "",
@@ -21,7 +18,6 @@ function InvestigatePage() {
   });
 
   const [extractedText, setExtractedText] = useState("");
-
   const [showResult, setShowResult] = useState(false);
   const [result, setResult] = useState(null);
   const [loadingAnalysis, setLoadingAnalysis] = useState(false);
@@ -59,73 +55,83 @@ function InvestigatePage() {
     <div>
       <TrendingTicker />
 
-      <div style={{ padding: "20px 40px 0" }}>
-        <SearchBar maxWidth="500px" />
-      </div>
-
-      <div style={{ padding: "32px 40px", maxWidth: "820px" }}>
-        <div
-          style={{
-            background: "var(--surface)",
-            border: "1px solid var(--border)",
-            borderRadius: "14px",
-            padding: "32px",
-            marginBottom: "32px",
-          }}
-        >
-          <div
-            className="mono"
-            style={{
-              display: "inline-block",
-              border: "1px solid var(--amber)",
-              color: "var(--amber)",
-              padding: "4px 10px",
-              fontSize: "12px",
-              borderRadius: "4px",
-              marginBottom: "16px",
-            }}
-          >
-            CASE #{caseNumber}
-          </div>
-
-          <h1 style={{ fontSize: "30px", fontWeight: 500, lineHeight: 1.3, marginBottom: "8px" }}>
+      <div className="mx-auto w-full max-w-3xl px-5 py-10 md:px-8">
+        <div className="text-center">
+          <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-muted-foreground">
+            <span className="size-1.5 rounded-full bg-safe" />
+            Trusted checks for online buyers in Kenya
+          </span>
+          <h1 className="mt-5 text-3xl font-semibold leading-tight tracking-tight text-foreground md:text-4xl">
             Should you trust this transaction?
           </h1>
-          <p style={{ color: "var(--text-muted)", fontSize: "15px" }}>
-            Submit what you know about the seller. Gemma investigates against community-reported evidence
-            and explains what it finds.
+          <p className="mx-auto mt-3 max-w-xl text-muted-foreground leading-relaxed">
+            Submit what you know about the seller. Gemma investigates against community-reported
+            evidence and explains exactly what it finds.
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-          <Row>
+        <div className="mt-6">
+          <SearchBar maxWidth="100%" />
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-muted-foreground">
+          <span className="inline-flex items-center gap-1.5">
+            <ShieldCheck className="size-4 text-safe" /> Free to check
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <FileSearch className="size-4 text-primary" /> Evidence-based
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <MessageSquareWarning className="size-4 text-teal" /> Community reports
+          </span>
+        </div>
+
+        <form
+          onSubmit={handleSubmit}
+          className="mt-8 flex flex-col gap-5 rounded-2xl border border-border bg-card p-6 md:p-8"
+        >
+          <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Phone number">
-              <input name="phone_number" value={formData.phone_number} onChange={handleChange} placeholder="07XX XXX XXX" />
+              <Input name="phone_number" value={formData.phone_number} onChange={handleChange} placeholder="07XX XXX XXX" />
             </Field>
             <Field label="M-Pesa till number">
-              <input name="till_number" value={formData.till_number} onChange={handleChange} placeholder="e.g. 445566" />
+              <Input name="till_number" value={formData.till_number} onChange={handleChange} placeholder="e.g. 445566" />
             </Field>
-          </Row>
+          </div>
 
-          <Row>
+          <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Instagram handle">
-              <input name="instagram_handle" value={formData.instagram_handle} onChange={handleChange} placeholder="@seller_handle" />
+              <Input name="instagram_handle" value={formData.instagram_handle} onChange={handleChange} placeholder="@seller_handle" />
             </Field>
             <Field label="Business name">
-              <input name="business_name" value={formData.business_name} onChange={handleChange} placeholder="How they identify themselves" />
+              <Input name="business_name" value={formData.business_name} onChange={handleChange} placeholder="How they identify themselves" />
             </Field>
-          </Row>
+          </div>
 
           <Field label="Pickup location">
-            <input name="pickup_location" value={formData.pickup_location} onChange={handleChange} placeholder="Where they want to meet" />
+            <Input name="pickup_location" value={formData.pickup_location} onChange={handleChange} placeholder="Where they want to meet" />
           </Field>
 
           <Field label="Notes">
-            <textarea name="description" value={formData.description} onChange={handleChange} rows={3} placeholder="Anything else worth mentioning" />
+            <textarea
+              name="description"
+              value={formData.description}
+              onChange={handleChange}
+              rows={3}
+              placeholder="Anything else worth mentioning"
+              className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground outline-none focus:ring-2 focus:ring-ring/50"
+            />
           </Field>
 
           <Field label="Chat excerpt">
-            <textarea name="chat_text" value={formData.chat_text} onChange={handleChange} rows={3} placeholder="Paste what they said, word for word if possible" />
+            <textarea
+              name="chat_text"
+              value={formData.chat_text}
+              onChange={handleChange}
+              rows={3}
+              placeholder="Paste what they said, word for word if possible"
+              className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground outline-none focus:ring-2 focus:ring-ring/50"
+            />
           </Field>
 
           <Field label="Screenshot evidence">
@@ -135,25 +141,14 @@ function InvestigatePage() {
           <button
             type="submit"
             disabled={loadingAnalysis}
-            style={{
-              marginTop: "8px",
-              background: "var(--amber)",
-              color: "#0B0D10",
-              border: "none",
-              borderRadius: "8px",
-              padding: "14px",
-              fontSize: "15px",
-              fontWeight: 600,
-              opacity: loadingAnalysis ? 0.6 : 1,
-            }}
+            className="mt-2 flex h-12 items-center justify-center gap-2 rounded-lg bg-primary text-base font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
           >
+            <Search className="size-4" />
             {loadingAnalysis ? "Investigating..." : "Open Investigation"}
           </button>
         </form>
 
-        {errorMsg && (
-          <p style={{ color: "var(--risk)", marginTop: "12px", fontSize: "13px" }}>{errorMsg}</p>
-        )}
+        {errorMsg && <p className="mt-3 text-sm text-destructive">{errorMsg}</p>}
 
         {showResult && result && (
           <InvestigationReveal result={result} onClose={() => setShowResult(false)} />
@@ -163,18 +158,23 @@ function InvestigatePage() {
   );
 }
 
-function Row({ children }) {
-  return <div style={{ display: "flex", gap: "16px" }}>{children}</div>;
-}
-
 function Field({ label, children }) {
   return (
-    <label style={{ display: "flex", flexDirection: "column", gap: "6px", flex: 1 }}>
-      <span className="mono" style={{ fontSize: "11px", color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
+    <label className="flex flex-col gap-1.5">
+      <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
         {label}
       </span>
       {children}
     </label>
+  );
+}
+
+function Input(props) {
+  return (
+    <input
+      {...props}
+      className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none focus:ring-2 focus:ring-ring/50"
+    />
   );
 }
 

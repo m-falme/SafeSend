@@ -1,131 +1,121 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import axios from "axios";
+import { ShieldCheck, ShieldAlert, AlertTriangle, ShieldX, MapPin } from "lucide-react";
 import SearchBar from "../components/SearchBar";
+import Skeleton from "../components/Skeleton";
+import { useCachedFetch } from "../hooks/useCachedFetch";
 
 const FILTERS = [
-  { key: "all", label: "All cases" },
+  { key: "all", label: "All" },
   { key: "high", label: "High risk" },
   { key: "medium", label: "Medium risk" },
-  { key: "clean", label: "Clean record" },
+  { key: "clean", label: "Clean" },
 ];
 
-const RISK_COLOR = {
-  high: "var(--risk)",
-  medium: "var(--amber)",
-  clean: "var(--clear)",
-  unverified: "var(--text-muted)",
+const RISK_META = {
+  high: { label: "High Risk", text: "text-danger", soft: "bg-danger-soft", ring: "ring-danger/20", icon: ShieldAlert },
+  medium: { label: "Medium Risk", text: "text-caution-foreground", soft: "bg-caution-soft", ring: "ring-caution/25", icon: AlertTriangle },
+  clean: { label: "Clean", text: "text-safe", soft: "bg-safe-soft", ring: "ring-safe/20", icon: ShieldCheck },
+  unverified: { label: "Unverified", text: "text-muted-foreground", soft: "bg-muted", ring: "ring-border", icon: ShieldX },
 };
 
-const RISK_LABEL = {
-  high: "High Risk",
-  medium: "Medium Risk",
-  clean: "Clean Record",
-  unverified: "Unverified",
-};
+function CaseCardSkeleton() {
+  return (
+    <div className="rounded-2xl border border-border bg-card p-5">
+      <Skeleton className="h-6 w-24 rounded-full" />
+      <Skeleton className="mt-3 h-5 w-40" />
+      <Skeleton className="mt-2 h-3.5 w-32" />
+      <Skeleton className="mt-3 h-3.5 w-full" />
+      <Skeleton className="mt-1.5 h-3.5 w-4/5" />
+      <Skeleton className="mt-4 h-3.5 w-28" />
+    </div>
+  );
+}
 
 function CaseReportsPage() {
   const [activeFilter, setActiveFilter] = useState("all");
-  const [cases, setCases] = useState([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    axios
-      .get("http://127.0.0.1:8000/cases")
-      .then((res) => setCases(res.data))
-      .catch((err) => console.error(err))
-      .finally(() => setLoading(false));
-  }, []);
+  const { data, loading, error } = useCachedFetch("cases", "http://127.0.0.1:8000/cases");
+  const cases = data || [];
 
   const filteredCases =
     activeFilter === "all" ? cases : cases.filter((c) => c.risk === activeFilter);
 
   return (
-    <div style={{ padding: "32px 40px" }}>
-      <h1 style={{ fontSize: "26px", fontWeight: 500, marginBottom: "6px" }}>Case Reports</h1>
-      <p style={{ color: "var(--text-muted)", fontSize: "14px", marginBottom: "24px" }}>
-        Community-submitted evidence Gemma reasons over during every investigation.
+    <div className="mx-auto w-full max-w-5xl px-5 py-8 md:px-8">
+      <h1 className="text-2xl font-semibold tracking-tight text-foreground">Case Reports</h1>
+      <p className="mt-1 text-muted-foreground">
+        Sellers the community has reported. Search or browse to check one before you pay.
       </p>
 
-      <div style={{ marginBottom: "20px" }}>
-        <SearchBar />
+      <div className="mt-6">
+        <SearchBar maxWidth="100%" />
       </div>
 
-      <div style={{ display: "flex", gap: "8px", marginBottom: "28px", flexWrap: "wrap" }}>
+      <div className="mt-5 flex flex-wrap gap-2">
         {FILTERS.map((f) => (
           <button
             key={f.key}
             onClick={() => setActiveFilter(f.key)}
-            style={{
-              background: activeFilter === f.key ? "var(--amber)" : "var(--surface)",
-              color: activeFilter === f.key ? "#0B0D10" : "var(--text)",
-              border: "1px solid var(--border)",
-              borderRadius: "999px",
-              padding: "8px 16px",
-              fontSize: "13px",
-              fontWeight: 500,
-            }}
+            className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
+              activeFilter === f.key
+                ? "bg-primary text-primary-foreground"
+                : "bg-muted text-muted-foreground hover:text-foreground"
+            }`}
           >
             {f.label}
           </button>
         ))}
       </div>
 
-      {loading && <p style={{ color: "var(--text-muted)" }}>Loading cases...</p>}
+      {error && (
+        <p className="mt-6 text-sm text-danger">
+          We couldn't load the reports just now. Please refresh to try again.
+        </p>
+      )}
 
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))",
-          gap: "16px",
-        }}
-      >
-        {filteredCases.map((c) => (
-          <Link
-            key={c.id}
-            to={`/sellers/${c.seller_id}`}
-            style={{
-              textDecoration: "none",
-              color: "inherit",
-              display: "block",
-              background: "var(--surface)",
-              border: "1px solid var(--border)",
-              borderRadius: "10px",
-              padding: "18px",
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "10px" }}>
-              <span
-                style={{
-                  width: "8px",
-                  height: "8px",
-                  borderRadius: "50%",
-                  background: RISK_COLOR[c.risk] || "var(--text-muted)",
-                  display: "inline-block",
-                }}
-              />
-              <span className="mono" style={{ fontSize: "11px", color: RISK_COLOR[c.risk] || "var(--text-muted)" }}>
-                {RISK_LABEL[c.risk] || "Unverified"}
+      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {loading &&
+          Array.from({ length: 6 }).map((_, i) => <CaseCardSkeleton key={i} />)}
+
+        {filteredCases.map((c) => {
+          const meta = RISK_META[c.risk] || RISK_META.unverified;
+          const Icon = meta.icon;
+          return (
+            <Link
+              key={c.id}
+              to={`/app/sellers/${c.seller_id}`}
+              className="rounded-2xl border border-border bg-card p-5 transition-colors hover:border-primary/40"
+            >
+              <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${meta.soft} ${meta.text} ${meta.ring}`}>
+                <Icon className="size-3.5" />
+                {meta.label}
               </span>
-            </div>
 
-            <div style={{ fontWeight: 600, fontSize: "15px", marginBottom: "2px" }}>
-              {c.business || "Unknown business"}
-            </div>
-            <div className="mono" style={{ fontSize: "12px", color: "var(--text-muted)", marginBottom: "10px" }}>
-              {c.handle || "no handle"} · Till {c.till || "N/A"}
-            </div>
+              <p className="mt-3 font-semibold text-foreground">{c.business || "Unknown business"}</p>
+              <p className="font-mono text-xs text-muted-foreground">
+                {c.handle || "no handle"} · Till {c.till || "N/A"}
+              </p>
 
-            <p style={{ fontSize: "13px", color: "var(--text-muted)", lineHeight: 1.5, marginBottom: "10px" }}>
-              {c.summary}
-            </p>
+              <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
+                {c.summary}
+              </p>
 
-            <div className="mono" style={{ fontSize: "11px", color: "var(--text-muted)" }}>
-              📍 {c.location || "Unknown location"}
-            </div>
-          </Link>
-        ))}
+              <p className="mt-3 flex items-center gap-1.5 text-xs text-muted-foreground">
+                <MapPin className="size-3.5" />
+                {c.location || "Unknown location"}
+              </p>
+            </Link>
+          );
+        })}
       </div>
+
+      {!loading && !error && filteredCases.length === 0 && (
+        <p className="mt-8 text-center text-sm text-muted-foreground">
+          {cases.length === 0
+            ? "No reports yet. Be the first to report a seller."
+            : "No sellers match this filter."}
+        </p>
+      )}
     </div>
   );
 }

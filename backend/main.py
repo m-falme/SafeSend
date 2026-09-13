@@ -1,6 +1,7 @@
 import json
 import os
 import io
+from datetime import datetime, timezone
 
 from fastapi import FastAPI, Depends, HTTPException, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
@@ -9,14 +10,15 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 from google.genai import errors as genai_errors
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session, joinedload, selectinload
 from sqlalchemy import or_
 from PIL import Image
 import pytesseract
 
 from database import get_db
-from models import Seller, Report, User, Investigation
+from models import Seller, Report, User, Investigation, VerificationRequest
 from auth import hash_password, verify_password, create_access_token, get_current_user
+from mpesa_sandbox import initiate_stk_push, normalize_msisdn
 
 load_dotenv()
 
@@ -49,6 +51,27 @@ HIGH_RISK_REPORTS = 20
 
 def _clean(value: str) -> str:
     return (value or "").strip()
+
+
+def compute_seller_trust_score(risk_counts: dict):
+    """Profile score from the mix of reports. Never 100 — no reports is not a clean bill."""
+    high = risk_counts.get("high", 0)
+    medium = risk_counts.get("medium", 0)
+    clean = risk_counts.get("clean", 0)
+    unverified = risk_counts.get("unverified", 0)
+    total = high + medium + clean + unverified
+    if total == 0:
+        return None
+
+    # Average caution (0–100), then invert. Bands roughly:
+    # high-only ~15, medium-only ~50, unverified-only ~45, clean-only ~82.
+    caution = (
+        high * 85
+        + medium * 50
+        + unverified * 55
+        + clean * 18
+    ) / total
+    return min(88, max(8, round(100 - caution)))
 
 
 def _shape_report(report, seller):
@@ -208,6 +231,47 @@ class ReportInput(BaseModel):
     screenshot_url: str = ""
 
 
+class VerificationRequestInput(BaseModel):
+    seller_id: int
+    contact_phone: str
+
+
+class VerificationStkInput(BaseModel):
+    verification_request_id: int
+
+
+SANDBOX_VERIFICATION_AMOUNT = 1
+
+
+def _require_login(current_user: User | None) -> User:
+    if current_user is None:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    return current_user
+
+
+def _verification_payload(row: VerificationRequest) -> dict:
+    return {
+        "id": row.id,
+        "seller_id": row.seller_id,
+        "contact_phone": row.contact_phone,
+        "status": row.status,
+        "amount": row.amount,
+        "mpesa_checkout_request_id": row.mpesa_checkout_request_id,
+        "mpesa_receipt": row.mpesa_receipt,
+        "created_at": row.created_at.isoformat() if row.created_at else None,
+        "resolved_at": row.resolved_at.isoformat() if row.resolved_at else None,
+        "sandbox": True,
+        "note": "Sandbox payment — no real money is charged",
+    }
+
+
+def _callback_item(items: list, name: str):
+    for item in items:
+        if item.get("Name") == name:
+            return item.get("Value")
+    return None
+
+
 SYSTEM_INSTRUCTION = """You are Gemma, acting as a fraud investigator for SafeSend, a Kenyan platform that helps people decide whether to trust an online seller before sending money.
 
 You will be given:
@@ -218,7 +282,9 @@ Your job:
 - Compare the submitted evidence against the historical reports provided.
 - Identify any matching or related patterns (same till number, same phone number, same handle, same pickup location, similar wording/tactics).
 - Do not treat a missing identifier in this subset as proof the seller is clean if the user provided little evidence — say what you found, and what you could not check.
-- Produce a Trust Score from 0 to 100 (0 = very high risk, 100 = very trustworthy).
+- Produce a Trust Score from 0 to 88 that matches risk_level. Never use 89–100 — we do not have enough certainty to call anyone fully trustworthy.
+  High Risk: 0–35. Medium Risk: 36–64. Low Risk: 65–88.
+  Thin or only-unverified evidence: stay in 40–55 and prefer Medium Risk.
 - Explain your reasoning clearly, citing which report IDs support your conclusion.
 - Give 2-3 short practical recommendations.
 - Frame findings as decision support. Never state as fact that someone is a criminal.
@@ -371,7 +437,13 @@ Analyze the submitted evidence against these reports and respond in the required
 
 @app.get("/trending")
 def get_trending(db: Session = Depends(get_db)):
-    reports = db.query(Report).order_by(Report.created_at.desc()).limit(50).all()
+    reports = (
+        db.query(Report)
+        .options(joinedload(Report.seller))
+        .order_by(Report.created_at.desc())
+        .limit(50)
+        .all()
+    )
 
     seller_counts = {}
     seller_info = {}
@@ -438,7 +510,7 @@ def community_stats(db: Session = Depends(get_db)):
 
 @app.get("/cases")
 def get_cases(db: Session = Depends(get_db)):
-    reports = db.query(Report).all()
+    reports = db.query(Report).options(joinedload(Report.seller)).all()
     result = []
     for report in reports:
         seller = report.seller
@@ -457,7 +529,7 @@ def get_cases(db: Session = Depends(get_db)):
 
 @app.get("/insights")
 def get_insights(db: Session = Depends(get_db)):
-    reports = db.query(Report).all()
+    reports = db.query(Report).options(joinedload(Report.seller)).all()
     total = len(reports)
 
     risk_counts = {"high": 0, "medium": 0, "clean": 0, "unverified": 0}
@@ -531,6 +603,40 @@ def submit_report(report_data: ReportInput, db: Session = Depends(get_db)):
     }
 
 
+@app.get("/sellers")
+def list_sellers(db: Session = Depends(get_db)):
+    """One row per seller — the directory counterpart to GET /cases (one row per report)."""
+    sellers = (
+        db.query(Seller)
+        .options(selectinload(Seller.reports))
+        .order_by(Seller.created_at.desc())
+        .all()
+    )
+    directory = []
+    for seller in sellers:
+        reports = seller.reports or []
+        risk_counts = {"high": 0, "medium": 0, "clean": 0, "unverified": 0}
+        for r in reports:
+            level = (r.risk_level or "unverified").lower()
+            if level in risk_counts:
+                risk_counts[level] += 1
+        dominant = "unverified" if not reports else max(risk_counts, key=risk_counts.get)
+        directory.append({
+            "id": seller.id,
+            "business_name": seller.business_name,
+            "till_number": seller.till_number,
+            "phone_number": seller.phone_number,
+            "instagram_handle": seller.instagram_handle,
+            "pickup_location": seller.pickup_location,
+            "report_count": len(reports),
+            "dominant_risk": dominant if any(risk_counts.values()) else "unverified",
+            "trust_score": compute_seller_trust_score(risk_counts),
+        })
+
+    directory.sort(key=lambda s: s["report_count"], reverse=True)
+    return directory
+
+
 @app.get("/sellers/{seller_id}")
 def get_seller_profile(seller_id: int, db: Session = Depends(get_db)):
     seller = db.query(Seller).filter(Seller.id == seller_id).first()
@@ -559,6 +665,7 @@ def get_seller_profile(seller_id: int, db: Session = Depends(get_db)):
         "pickup_location": seller.pickup_location,
         "total_reports": len(reports),
         "risk_distribution": risk_counts,
+        "trust_score": compute_seller_trust_score(risk_counts),
         "reports": [
             {
                 "id": r.id,
@@ -604,6 +711,7 @@ def search_sellers(q: str, db: Session = Depends(get_db)):
     query = f"%{q.strip()}%"
     sellers = (
         db.query(Seller)
+        .options(selectinload(Seller.reports))
         .filter(
             (Seller.till_number.ilike(query))
             | (Seller.phone_number.ilike(query))
@@ -624,3 +732,129 @@ def search_sellers(q: str, db: Session = Depends(get_db)):
         }
         for s in sellers
     ]
+
+
+@app.post("/verification/request")
+def create_verification_request(
+    data: VerificationRequestInput,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    user = _require_login(current_user)
+    seller = db.query(Seller).filter(Seller.id == data.seller_id).first()
+    if not seller:
+        raise HTTPException(status_code=404, detail="Seller not found")
+    if seller.is_verified:
+        raise HTTPException(status_code=400, detail="This seller is already verified")
+
+    try:
+        phone = normalize_msisdn(data.contact_phone)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    row = VerificationRequest(
+        seller_id=seller.id,
+        requested_by_user_id=user.id,
+        contact_phone=phone,
+        status="pending",
+        amount=SANDBOX_VERIFICATION_AMOUNT,
+    )
+    db.add(row)
+    db.commit()
+    db.refresh(row)
+    return _verification_payload(row)
+
+
+@app.post("/verification/mpesa-sandbox-stk")
+def start_sandbox_stk(
+    data: VerificationStkInput,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    user = _require_login(current_user)
+    row = (
+        db.query(VerificationRequest)
+        .filter(VerificationRequest.id == data.verification_request_id)
+        .first()
+    )
+    if not row:
+        raise HTTPException(status_code=404, detail="Verification request not found")
+    if row.requested_by_user_id != user.id:
+        raise HTTPException(status_code=403, detail="This request belongs to another account")
+    if row.status not in ("pending", "payment_initiated"):
+        raise HTTPException(
+            status_code=400,
+            detail=f"Cannot start payment from status '{row.status}'",
+        )
+
+    try:
+        result = initiate_stk_push(row.contact_phone, row.amount or SANDBOX_VERIFICATION_AMOUNT)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception:
+        raise HTTPException(
+            status_code=503,
+            detail="Could not reach the Daraja sandbox. Try again in a moment.",
+        )
+
+    checkout_id = result.get("CheckoutRequestID")
+    if result.get("ResponseCode") not in ("0", 0) or not checkout_id:
+        raise HTTPException(
+            status_code=502,
+            detail=result.get("CustomerMessage")
+            or result.get("errorMessage")
+            or "Sandbox STK push was not accepted",
+        )
+
+    row.mpesa_checkout_request_id = checkout_id
+    row.status = "payment_initiated"
+    db.commit()
+    db.refresh(row)
+    return _verification_payload(row)
+
+
+@app.post("/verification/mpesa-callback")
+def mpesa_sandbox_callback(payload: dict, db: Session = Depends(get_db)):
+    """Daraja sandbox calls this. No JWT — Safaricom cannot send our token."""
+    callback = (payload.get("Body") or {}).get("stkCallback") or {}
+    checkout_id = callback.get("CheckoutRequestID")
+    if not checkout_id:
+        return {"ResultCode": 0, "ResultDesc": "Accepted"}
+
+    row = (
+        db.query(VerificationRequest)
+        .filter(VerificationRequest.mpesa_checkout_request_id == checkout_id)
+        .first()
+    )
+    if not row:
+        return {"ResultCode": 0, "ResultDesc": "Accepted"}
+
+    result_code = callback.get("ResultCode")
+    items = ((callback.get("CallbackMetadata") or {}).get("Item")) or []
+    now = datetime.now(timezone.utc)
+
+    if result_code in (0, "0"):
+        row.status = "payment_confirmed"
+        row.mpesa_receipt = _callback_item(items, "MpesaReceiptNumber")
+        row.resolved_at = now
+    else:
+        row.status = "rejected"
+        row.resolved_at = now
+
+    db.commit()
+    return {"ResultCode": 0, "ResultDesc": "Accepted"}
+
+
+@app.get("/verification/{request_id}")
+def get_verification_request(
+    request_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    user = _require_login(current_user)
+    row = db.query(VerificationRequest).filter(VerificationRequest.id == request_id).first()
+    if not row:
+        raise HTTPException(status_code=404, detail="Verification request not found")
+    if row.requested_by_user_id != user.id:
+        raise HTTPException(status_code=403, detail="This request belongs to another account")
+    return _verification_payload(row)

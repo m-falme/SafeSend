@@ -147,7 +147,10 @@ function InvestigationReveal({ result, loading, onClose }) {
                 </div>
               ))}
               {(!result.evidence_found || result.evidence_found.length === 0) && (
-                <p className="text-sm text-muted-foreground">No matching reports found.</p>
+                <p className="text-sm text-muted-foreground">
+                  No matching reports in what we searched. That can mean they are new — or that nobody
+                  has reported them yet. The decision is still yours.
+                </p>
               )}
             </div>
           </div>

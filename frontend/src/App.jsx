@@ -6,6 +6,7 @@ import {
   BarChart3,
   Flag,
   Clock,
+  Store,
   Menu,
   X,
   ShieldCheck,
@@ -19,6 +20,7 @@ import { useScrollLock } from "./hooks/useScrollLock";
 import ThemeToggle from "./components/ThemeToggle";
 import SkipLink from "./components/SkipLink";
 import PageFallback from "./components/PageFallback";
+import RouteErrorBoundary from "./components/RouteErrorBoundary";
 import LandingPage from "./pages/LandingPage";
 
 const InvestigatePage = lazy(() => import("./pages/InvestigatePage"));
@@ -28,6 +30,7 @@ const ReportPage = lazy(() => import("./pages/ReportPage"));
 const AuthPage = lazy(() => import("./pages/AuthPage"));
 const HistoryPage = lazy(() => import("./pages/HistoryPage"));
 const SellerProfilePage = lazy(() => import("./pages/SellerProfilePage"));
+const SellersPage = lazy(() => import("./pages/SellersPage"));
 const NotFoundPage = lazy(() => import("./pages/NotFoundPage"));
 const HowItWorksPage = lazy(() => import("./pages/HowItWorksPage"));
 const SafetyPage = lazy(() => import("./pages/SafetyPage"));
@@ -44,6 +47,7 @@ function App() {
             <BrowserRouter>
               <SkipLink />
               <Suspense fallback={<PageFallback />}>
+                <RouteErrorBoundary>
                 <Routes>
                   <Route path="/" element={<LandingPage />} />
                   <Route path="/how-it-works" element={<HowItWorksPage />} />
@@ -55,6 +59,7 @@ function App() {
                   <Route path="/app/*" element={<AppShell />} />
                   <Route path="*" element={<NotFoundPage withChrome />} />
                 </Routes>
+                </RouteErrorBoundary>
               </Suspense>
             </BrowserRouter>
           </DataCacheProvider>
@@ -66,6 +71,7 @@ function App() {
 
 const navItems = [
   { to: "/app", label: "Investigate", icon: Search },
+  { to: "/app/sellers", label: "Sellers", icon: Store },
   { to: "/app/cases", label: "Case Reports", icon: FolderOpen },
   { to: "/app/insights", label: "Insights", icon: BarChart3 },
   { to: "/app/report", label: "Report a Seller", icon: Flag },
@@ -257,7 +263,7 @@ function AppShell() {
         <MobileNavDrawer open={drawerOpen} onClose={closeDrawer} />
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <div className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-border bg-background px-5 py-3 lg:hidden">
+          <div className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-border bg-background px-4 py-3 sm:px-5 lg:hidden">
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setDrawerOpen(true)}
@@ -283,15 +289,18 @@ function AppShell() {
 
           <main id="main-content" tabIndex={-1} className="flex-1 overflow-y-auto outline-none">
             <Suspense fallback={<PageFallback />}>
-              <Routes>
-                <Route index element={<InvestigatePage />} />
-                <Route path="cases" element={<CaseReportsPage />} />
-                <Route path="insights" element={<InsightsPage />} />
-                <Route path="report" element={<ReportPage />} />
-                <Route path="history" element={<HistoryPage />} />
-                <Route path="sellers/:sellerId" element={<SellerProfilePage />} />
-                <Route path="*" element={<NotFoundPage />} />
-              </Routes>
+              <RouteErrorBoundary>
+                <Routes>
+                  <Route index element={<InvestigatePage />} />
+                  <Route path="sellers" element={<SellersPage />} />
+                  <Route path="cases" element={<CaseReportsPage />} />
+                  <Route path="insights" element={<InsightsPage />} />
+                  <Route path="report" element={<ReportPage />} />
+                  <Route path="history" element={<HistoryPage />} />
+                  <Route path="sellers/:sellerId" element={<SellerProfilePage />} />
+                  <Route path="*" element={<NotFoundPage />} />
+                </Routes>
+              </RouteErrorBoundary>
             </Suspense>
           </main>
         </div>

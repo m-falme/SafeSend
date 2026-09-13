@@ -11,39 +11,41 @@ function SearchBar({ placeholder = "Search by name, till number, phone, or handl
   useEffect(() => {
     if (query.trim().length < 2) {
       setResults([]);
+      setSearching(false);
       return;
     }
     setSearching(true);
+    const controller = new AbortController();
     const timer = setTimeout(() => {
       axios
-        .get(`http://127.0.0.1:8000/search?q=${encodeURIComponent(query)}`)
+        .get(`http://127.0.0.1:8000/search?q=${encodeURIComponent(query)}`, {
+          signal: controller.signal,
+          timeout: 8000,
+        })
         .then((res) => setResults(res.data))
-        .catch((err) => console.error(err))
+        .catch((err) => {
+          if (axios.isCancel(err) || err.code === "ERR_CANCELED") return;
+          console.error(err);
+          setResults([]);
+        })
         .finally(() => setSearching(false));
     }, 300);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [query]);
 
   return (
     <div className="relative" style={{ maxWidth }}>
-      {/* The input clears its own outline, so the ring lives on the wrapper
-          via focus-within — otherwise tabbing here shows no focus at all. */}
-      <div className="flex items-center gap-2.5 rounded-xl border border-border bg-card px-3.5 py-2.5 shadow-sm focus-within:ring-2 focus-within:ring-ring/50">
+      <div className="flex items-center gap-2.5 rounded-xl border border-border bg-card px-3.5 py-2.5 shadow-sm">
         <Search className="size-5 shrink-0 text-muted-foreground" />
         <input
-          type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={placeholder}
-          aria-label={placeholder}
           className="h-6 w-full bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
         />
-      </div>
-
-      <div role="status" aria-live="polite" className="sr-only">
-        {query.trim().length >= 2 && !searching
-          ? `${results.length} ${results.length === 1 ? "match" : "matches"} found`
-          : ""}
       </div>
 
       {query.trim().length >= 2 && (

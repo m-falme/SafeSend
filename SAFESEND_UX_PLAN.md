@@ -176,7 +176,7 @@ Also fold in the standing framing required by System Design §10.3 — "here's w
 
 **Done when:** every capability the backend supports has a visible entry point from the interface, and no feature requires prior knowledge to find.
 
-> **Note:** a Sellers directory needs a `GET /sellers` list endpoint, which does not exist yet — `/sellers/{id}` is single-fetch only. That is a backend addition, so it must be added to System Design §6's API table when built.
+> **Spec update:** `GET /sellers` now exists (one row per seller, `report_count` + `dominant_risk`). Add it to System Design §6 next to `GET /sellers/{id}`. Case Reports remains one row per report.
 
 ### Step C.4 — Microcopy and empty-state pass
 

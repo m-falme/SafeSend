@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import { ShieldCheck, ShieldAlert, AlertTriangle, ShieldX, MapPin } from "lucide-react";
 import SearchBar from "../components/SearchBar";
 import Skeleton from "../components/Skeleton";
+import { PageHeader, PageShell } from "../components/PageHeader";
+import EmptyState from "../components/EmptyState";
 import { useCachedFetch } from "../hooks/useCachedFetch";
 
 const FILTERS = [
@@ -41,11 +43,19 @@ function CaseReportsPage() {
     activeFilter === "all" ? cases : cases.filter((c) => c.risk === activeFilter);
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-5 py-8 md:px-8">
-      <h1 className="text-2xl font-semibold tracking-tight text-foreground">Case Reports</h1>
-      <p className="mt-1 text-muted-foreground">
-        Sellers the community has reported. Search or browse to check one before you pay.
-      </p>
+    <PageShell>
+      <PageHeader
+        title="Case Reports"
+        subtitle={
+          <>
+            Each card is one report. A seller with several reports appears more than once.{" "}
+            <Link to="/app/sellers" className="font-medium text-primary hover:underline">
+              Browse sellers
+            </Link>{" "}
+            to see them grouped.
+          </>
+        }
+      />
 
       <div className="mt-6">
         <SearchBar maxWidth="100%" />
@@ -73,7 +83,7 @@ function CaseReportsPage() {
         </p>
       )}
 
-      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {loading &&
           Array.from({ length: 6 }).map((_, i) => <CaseCardSkeleton key={i} />)}
 
@@ -110,13 +120,23 @@ function CaseReportsPage() {
       </div>
 
       {!loading && !error && filteredCases.length === 0 && (
-        <p className="mt-8 text-center text-sm text-muted-foreground">
-          {cases.length === 0
-            ? "No reports yet. Be the first to report a seller."
-            : "No sellers match this filter."}
-        </p>
+        cases.length === 0 ? (
+          <EmptyState
+            title="No reports yet"
+            body="If something went wrong with a seller, a short report here protects the next buyer."
+            actionTo="/app/report"
+            actionLabel="Report a seller"
+          />
+        ) : (
+          <EmptyState
+            title="Nothing in this filter"
+            body="Try All, or browse sellers instead of filtering by risk."
+            onAction={() => setActiveFilter("all")}
+            actionLabel="Show all reports"
+          />
+        )
       )}
-    </div>
+    </PageShell>
   );
 }
 

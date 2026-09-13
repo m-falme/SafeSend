@@ -7,6 +7,7 @@ const columns = [
     links: [
       { label: "Check a seller", to: "/app" },
       { label: "Report a seller", to: "/app/report" },
+      { label: "Sellers", to: "/app/sellers" },
       { label: "Case reports", to: "/app/cases" },
       { label: "Insights", to: "/app/insights" },
     ],
@@ -31,7 +32,7 @@ const columns = [
 function SiteFooter() {
   return (
     <footer className="border-t border-border bg-card">
-      <div className="mx-auto grid w-full max-w-6xl gap-8 px-5 py-12 sm:grid-cols-2 md:grid-cols-4">
+      <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-10 sm:grid-cols-2 sm:px-6 sm:py-12 lg:grid-cols-4 lg:px-8">
         <div className="sm:col-span-2 md:col-span-1">
           <Link to="/" className="flex items-center gap-2">
             <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
@@ -62,7 +63,7 @@ function SiteFooter() {
         ))}
       </div>
       <div className="border-t border-border">
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-5 py-5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-4 py-5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
           <p>SafeSend is an informational tool. It supports your judgement — it does not decide for you.</p>
           <p>© 2026 SafeSend Kenya.</p>
         </div>

@@ -1,4 +1,15 @@
-from sqlalchemy import Column, Integer, String, Text, DateTime, ForeignKey, JSON
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    Column,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    JSON,
+    String,
+    Text,
+)
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from database import Base
@@ -13,9 +24,12 @@ class Seller(Base):
     instagram_handle = Column(String, index=True, nullable=True)
     business_name = Column(String, nullable=True)
     pickup_location = Column(String, nullable=True)
+    is_verified = Column(Boolean, nullable=False, default=False, server_default="false")
+    verified_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
     reports = relationship("Report", back_populates="seller")
+    verification_requests = relationship("VerificationRequest", back_populates="seller")
 
 
 class Report(Base):
@@ -51,3 +65,28 @@ class Investigation(Base):
     recommendations = Column(JSON, nullable=True)
     matched_report_ids = Column(JSON, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+
+class VerificationRequest(Base):
+    __tablename__ = "verification_requests"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('pending', 'payment_initiated', 'payment_confirmed', 'approved', 'rejected')",
+            name="ck_verification_requests_status",
+        ),
+        Index("ix_verification_requests_seller", "seller_id"),
+    )
+
+    id = Column(Integer, primary_key=True, index=True)
+    seller_id = Column(Integer, ForeignKey("sellers.id"), nullable=False)
+    requested_by_user_id = Column(Integer, ForeignKey("users.id"), nullable=True)
+    contact_phone = Column(String, nullable=False)
+    status = Column(String, nullable=False, default="pending", server_default="pending")
+    mpesa_checkout_request_id = Column(String, nullable=True)
+    mpesa_receipt = Column(String, nullable=True)
+    amount = Column(Integer, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    resolved_at = Column(DateTime(timezone=True), nullable=True)
+
+    seller = relationship("Seller", back_populates="verification_requests")
+    requested_by = relationship("User")

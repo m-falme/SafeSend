@@ -23,6 +23,7 @@ function ScreenshotUpload({ onTextExtracted, onImageUploaded }) {
     try {
       const response = await axios.post("http://127.0.0.1:8000/extract-text", fileFormData, {
         headers: { "Content-Type": "multipart/form-data" },
+        timeout: 45000,
       });
       const text = response.data.extracted_text || "";
       setExtractedText(text);

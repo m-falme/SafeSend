@@ -14,16 +14,25 @@ export function AuthProvider({ children }) {
       return;
     }
 
+    const controller = new AbortController();
+
     axios
       .get("http://127.0.0.1:8000/me", {
         headers: { Authorization: `Bearer ${token}` },
+        signal: controller.signal,
+        timeout: 8000,
       })
       .then((res) => setUser(res.data))
-      .catch(() => {
+      .catch((err) => {
+        if (axios.isCancel(err) || err.code === "ERR_CANCELED") return;
+        // Timeout or a down API is not a bad token — keep the session.
+        if (err.code === "ECONNABORTED" || !err.response) return;
         setToken(null);
         localStorage.removeItem("safesend_token");
       })
       .finally(() => setLoading(false));
+
+    return () => controller.abort();
   }, [token]);
 
   const login = async (email, password) => {

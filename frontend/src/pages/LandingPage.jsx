@@ -45,13 +45,13 @@ function LandingPage() {
       <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
         {/* Hero */}
         <section className="border-b border-border">
-          <div className="mx-auto w-full max-w-6xl px-5 pb-16 pt-14 md:pt-20">
+          <div className="mx-auto w-full max-w-6xl px-4 pb-14 pt-10 sm:px-6 sm:pb-16 sm:pt-14 lg:px-8 lg:pt-20">
             <div className="mx-auto max-w-2xl text-center">
               <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-muted-foreground">
                 <span className="size-1.5 rounded-full bg-safe" />
                 Trusted checks for online buyers in Kenya
               </span>
-              <h1 className="mt-5 text-4xl font-semibold leading-[1.1] tracking-tight text-foreground md:text-5xl">
+              <h1 className="mt-5 text-3xl font-semibold leading-[1.15] tracking-tight text-foreground sm:text-4xl lg:text-5xl">
                 Before you send money, check who you're dealing with.
               </h1>
               <p className="mx-auto mt-4 max-w-xl text-lg leading-relaxed text-muted-foreground">
@@ -79,12 +79,12 @@ function LandingPage() {
 
         {/* How it works */}
         <section id="how-it-works" className="border-b border-border bg-card">
-          <div className="mx-auto w-full max-w-6xl px-5 py-16">
+          <div className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
             <div className="max-w-xl">
               <h2 className="text-2xl font-semibold tracking-tight text-foreground">How SafeSend works</h2>
               <p className="mt-2 text-muted-foreground">Three simple steps between you and a safer payment.</p>
             </div>
-            <div className="mt-10 grid gap-x-10 gap-y-8 md:grid-cols-3">
+            <div className="mt-10 grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
               {steps.map((s, i) => {
                 const Icon = s.icon;
                 return (
@@ -113,7 +113,7 @@ function LandingPage() {
 
         {/* Insights + Trending */}
         <section className="border-b border-border">
-          <div className="mx-auto grid w-full max-w-6xl gap-10 px-5 py-16 lg:grid-cols-[1.1fr_1fr]">
+          <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[1.1fr_1fr] lg:px-8">
             <div>
               <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
                 <TrendingUp className="size-4" />
@@ -169,7 +169,12 @@ function LandingPage() {
                 <h2 className="text-lg font-semibold text-foreground">Trending checks</h2>
                 <span className="text-xs text-muted-foreground">Live</span>
               </div>
-              <p className="mt-1 text-sm text-muted-foreground">What the community is checking most.</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Sellers with the most recent reports — a signal to look closer, not a ranking of guilt.{" "}
+                <Link to="/app/sellers" className="font-medium text-primary hover:underline">
+                  Browse all sellers
+                </Link>
+              </p>
               <ul className="mt-5 divide-y divide-border">
                 {trending.map((s, i) => (
                   <li key={s.id} className="flex items-center gap-4 py-3.5">
@@ -185,7 +190,16 @@ function LandingPage() {
                   </li>
                 ))}
                 {trending.length === 0 && (
-                  <li className="py-3.5 text-sm text-muted-foreground">No data yet.</li>
+                  <li className="py-3.5 text-sm text-muted-foreground">
+                    No trending sellers yet.{" "}
+                    <button
+                      type="button"
+                      onClick={() => navigate("/app")}
+                      className="font-medium text-primary hover:underline"
+                    >
+                      Check someone now
+                    </button>
+                  </li>
                 )}
               </ul>
               <button
@@ -201,8 +215,8 @@ function LandingPage() {
 
         {/* Report CTA */}
         <section>
-          <div className="mx-auto w-full max-w-6xl px-5 py-16">
-            <div className="flex flex-col items-start justify-between gap-6 rounded-2xl bg-primary px-7 py-10 text-primary-foreground md:flex-row md:items-center md:px-10">
+          <div className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+            <div className="flex flex-col items-start justify-between gap-6 rounded-2xl bg-primary px-5 py-8 text-primary-foreground sm:px-7 sm:py-10 lg:flex-row lg:items-center lg:px-10">
               <div className="max-w-lg">
                 <div className="flex items-center gap-2 text-sm text-primary-foreground/80">
                   <Flag className="size-4" />

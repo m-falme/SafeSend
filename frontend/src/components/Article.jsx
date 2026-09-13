@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 
 function Article({ kicker, title, lede, children }) {
   return (
-    <article className="mx-auto w-full max-w-2xl px-5 py-12 md:py-16">
+    <article className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-6 sm:py-12 md:py-16">
       {kicker && (
         <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{kicker}</p>
       )}

@@ -1,5 +1,8 @@
-import { useParams, Link } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import Skeleton from "../components/Skeleton";
+import { PageShell } from "../components/PageHeader";
+import EmptyState from "../components/EmptyState";
+import BackButton from "../components/BackButton";
 import { useCachedFetch } from "../hooks/useCachedFetch";
 import {
   ShieldCheck,
@@ -48,7 +51,8 @@ const RISK_META = {
 
 function SellerProfileSkeleton() {
   return (
-    <div className="mx-auto w-full max-w-4xl px-5 py-8 md:px-8">
+    <PageShell width="4xl">
+      <BackButton />
       <div className="flex items-start gap-4">
         <Skeleton className="size-14 shrink-0 rounded-2xl" />
         <div className="flex-1">
@@ -57,11 +61,11 @@ function SellerProfileSkeleton() {
         </div>
       </div>
 
-      <section className="mt-7 grid gap-6 rounded-2xl border border-border bg-card p-6 md:grid-cols-[220px_1fr] md:p-8">
+      <section className="mt-7 grid gap-6 rounded-2xl border border-border bg-card p-5 sm:p-6 lg:grid-cols-[220px_1fr] lg:p-8">
         <div className="flex flex-col items-center justify-center gap-2">
           <Skeleton className="h-28 w-[220px] rounded-2xl" />
         </div>
-        <div className="flex flex-col justify-center gap-3 border-t border-border pt-6 md:border-l md:border-t-0 md:pl-8 md:pt-0">
+        <div className="flex flex-col justify-center gap-3 border-t border-border pt-6 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
           <Skeleton className="h-7 w-32 rounded-full" />
           <Skeleton className="h-6 w-64" />
           <Skeleton className="h-4 w-full" />
@@ -92,7 +96,7 @@ function SellerProfileSkeleton() {
           ))}
         </div>
       </section>
-    </div>
+    </PageShell>
   );
 }
 
@@ -110,12 +114,12 @@ function SellerProfilePage() {
 
   if (error || !seller) {
     return (
-      <div className="px-6 py-10">
+      <PageShell width="4xl">
+        <BackButton />
         <p className="text-destructive">
           {error?.response?.status === 404 ? "Seller not found." : "Something went wrong."}
         </p>
-        <Link to="/app/cases" className="text-sm text-primary hover:underline">← Back to Case Reports</Link>
-      </div>
+      </PageShell>
     );
   }
 
@@ -124,13 +128,13 @@ function SellerProfilePage() {
   const meta = RISK_META[dominantKey];
   const Icon = meta.icon;
 
-  const score = Math.max(
-    5,
-    100 - Math.round((seller.risk_distribution.high / Math.max(seller.total_reports, 1)) * 100)
-  );
+  const score =
+    seller.trust_score ??
+    sellerTrustScore(seller.risk_distribution, seller.total_reports);
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-5 py-8 md:px-8">
+    <PageShell width="4xl">
+      <BackButton />
       <div className="flex items-start gap-4">
         <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-lg font-semibold text-primary">
           {(seller.business_name || "??").slice(0, 2).toUpperCase()}
@@ -148,12 +152,15 @@ function SellerProfilePage() {
       </div>
 
       {/* Assessment hero */}
-      <section className="mt-7 grid gap-6 rounded-2xl border border-border bg-card p-6 md:grid-cols-[220px_1fr] md:p-8">
+      <section className="mt-7 grid gap-6 rounded-2xl border border-border bg-card p-5 sm:p-6 lg:grid-cols-[220px_1fr] lg:p-8">
         <div className="flex flex-col items-center justify-center gap-2">
           <RiskGauge score={score} color={meta.gauge} />
+          <p className="max-w-[14rem] text-center text-xs text-muted-foreground">
+            From the mix of reports — not a full investigation.
+          </p>
         </div>
 
-        <div className="flex flex-col justify-center border-t border-border pt-6 md:border-l md:border-t-0 md:pl-8 md:pt-0">
+        <div className="flex flex-col justify-center border-t border-border pt-6 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
           <div className={`inline-flex w-fit items-center gap-2 rounded-full px-3 py-1 text-sm font-medium ring-1 ring-inset ${meta.soft} ${meta.text} ${meta.ring}`}>
             <Icon className="size-4" />
             {meta.label}
@@ -163,6 +170,8 @@ function SellerProfilePage() {
               ? "We'd be careful sending money here."
               : dominantKey === "clean"
               ? "No problems reported so far."
+              : dominantKey === "unverified"
+              ? "Not enough confirmed reports yet."
               : "Mixed signals — decide carefully."}
           </h2>
           <p className="mt-2 leading-relaxed text-muted-foreground">
@@ -216,6 +225,14 @@ function SellerProfilePage() {
         <p className="mt-1 text-sm text-muted-foreground">Every report submitted about this seller.</p>
 
         <div className="mt-4 space-y-3">
+          {seller.reports.length === 0 && (
+            <EmptyState
+              title="No reports on this seller yet"
+              body="That is not a clean bill of health. If you have dealt with them, a short report helps the next person."
+              actionTo="/app/report"
+              actionLabel="Report this seller"
+            />
+          )}
           {seller.reports.map((r) => {
             const rMeta = RISK_META[r.risk_level] || RISK_META.unverified;
             return (
@@ -254,14 +271,26 @@ function SellerProfilePage() {
         SafeSend summarises community reports to help you decide. It can be incomplete, and it doesn't prove
         guilt. Always use your own judgement before sending money.
       </p>
-    </div>
+    </PageShell>
   );
+}
+
+function sellerTrustScore(dist, total) {
+  if (!total) return null;
+  const caution =
+    ((dist.high || 0) * 85 +
+      (dist.medium || 0) * 50 +
+      (dist.unverified || 0) * 55 +
+      (dist.clean || 0) * 18) /
+    total;
+  return Math.min(88, Math.max(8, Math.round(100 - caution)));
 }
 
 function RiskGauge({ score, color }) {
   const radius = 78;
   const circumference = Math.PI * radius;
-  const progress = Math.min(Math.max(score, 0), 100) / 100;
+  const hasScore = Number.isFinite(score);
+  const progress = hasScore ? Math.min(Math.max(score, 0), 100) / 100 : 0;
   const dash = circumference * progress;
 
   return (
@@ -278,7 +307,7 @@ function RiskGauge({ score, color }) {
         />
       </svg>
       <div className="-mt-12 flex flex-col items-center">
-        <span className="font-mono text-3xl font-semibold text-foreground">{score}</span>
+        <span className="font-mono text-3xl font-semibold text-foreground">{hasScore ? score : "—"}</span>
         <span className="text-xs uppercase tracking-wide text-muted-foreground">trust score</span>
       </div>
     </div>

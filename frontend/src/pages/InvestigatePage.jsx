@@ -5,6 +5,7 @@ import ScreenshotUpload from "../components/ScreenshotUpload";
 import TrendingTicker from "../components/TrendingTicker";
 import SearchBar from "../components/SearchBar";
 import InvestigationReveal from "../components/InvestigationReveal";
+import { PageShell } from "../components/PageHeader";
 import { useAuth } from "../context/AuthContext";
 import { useDataCache } from "../context/DataCacheContext";
 import { useToast } from "../context/ToastContext";
@@ -63,6 +64,7 @@ function InvestigatePage() {
       const response = await axios.post("http://127.0.0.1:8000/analyze", payload, {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
         signal: controller.signal,
+        timeout: 90000,
       });
       setResult(response.data);
 
@@ -89,7 +91,7 @@ function InvestigatePage() {
     <div>
       <TrendingTicker />
 
-      <div className="mx-auto w-full max-w-3xl px-5 py-10 md:px-8">
+      <PageShell width="3xl">
         <div className="text-center">
           <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-muted-foreground">
             <span className="size-1.5 rounded-full bg-safe" />
@@ -99,8 +101,8 @@ function InvestigatePage() {
             Should you trust this transaction?
           </h1>
           <p className="mx-auto mt-3 max-w-xl text-muted-foreground leading-relaxed">
-            Submit what you know about the seller. Gemma investigates against community-reported
-            evidence and explains exactly what it finds.
+            Submit what you know — including a chat screenshot. Checking is free. You always decide
+            whether to send money.
           </p>
         </div>
 
@@ -124,6 +126,18 @@ function InvestigatePage() {
           onSubmit={handleSubmit}
           className="mt-8 flex flex-col gap-5 rounded-2xl border border-border bg-card p-6 md:p-8"
         >
+          <div className="rounded-xl border border-primary/20 bg-primary/5 px-4 py-3 text-sm leading-relaxed text-foreground">
+            <p className="font-medium">Have a screenshot of the chat?</p>
+            <p className="mt-0.5 text-muted-foreground">
+              Drop it below. We read the text from the image and include it in the investigation —
+              you do not have to retype the conversation.
+            </p>
+          </div>
+
+          <Field label="Screenshot of the chat" as="div">
+            <ScreenshotUpload onTextExtracted={(text) => setExtractedText(text)} />
+          </Field>
+
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Phone number">
               <Input name="phone_number" value={formData.phone_number} onChange={handleChange} placeholder="07XX XXX XXX" />
@@ -168,10 +182,6 @@ function InvestigatePage() {
             />
           </Field>
 
-          <Field label="Screenshot evidence" as="div">
-            <ScreenshotUpload onTextExtracted={(text) => setExtractedText(text)} />
-          </Field>
-
           <button
             type="submit"
             disabled={loadingAnalysis}
@@ -189,7 +199,7 @@ function InvestigatePage() {
             onClose={closeReveal}
           />
         )}
-      </div>
+      </PageShell>
     </div>
   );
 }

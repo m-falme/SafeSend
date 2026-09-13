@@ -13,7 +13,9 @@ function RiskPage() {
           <p>
             Lower means more reason for caution; higher means fewer matching complaints in what we
             searched. The number is based on the evidence you submitted and the reports we compared it
-            to — not on a private relationship with the seller.
+            to — not on a private relationship with the seller. A profile with no high-risk reports is
+            not a 100: medium, unverified, and even “looks clean” still leave room for doubt, and we
+            never score anyone fully trustworthy.
           </p>
         </Section>
         <Section title="Risk levels">

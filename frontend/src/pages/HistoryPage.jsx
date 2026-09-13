@@ -2,6 +2,8 @@ import { Link } from "react-router-dom";
 import { Clock, ShieldCheck, ShieldAlert, AlertTriangle } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import Skeleton from "../components/Skeleton";
+import { PageHeader, PageShell } from "../components/PageHeader";
+import EmptyState from "../components/EmptyState";
 import { useCachedFetch } from "../hooks/useCachedFetch";
 
 const RISK_META = {
@@ -45,11 +47,13 @@ function HistoryPage() {
 
   if (authLoading || loading) {
     return (
-      <div className="mx-auto w-full max-w-3xl px-5 py-8 md:px-8">
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">Investigation History</h1>
-        <p className="mt-1 text-muted-foreground">Every investigation you've run, saved to your account.</p>
+      <PageShell width="3xl">
+        <PageHeader
+          title="Investigation History"
+          subtitle="Every investigation you've run, saved to your account."
+        />
         <HistorySkeleton />
-      </div>
+      </PageShell>
     );
   }
 
@@ -59,27 +63,35 @@ function HistoryPage() {
         <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
           <Clock className="size-6" />
         </span>
-        <h1 className="mt-4 text-xl font-semibold text-foreground">Investigation History</h1>
-        <p className="mt-1.5 text-muted-foreground">Log in to see your past investigations.</p>
+        <h1 className="mt-4 text-xl font-semibold text-foreground">Save your checks</h1>
+        <p className="mt-1.5 text-muted-foreground">
+          You can investigate without an account. Sign in if you want this page to keep every check
+          you run — still free.
+        </p>
         <Link
           to="/auth"
           className="mt-5 inline-block rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90"
         >
-          Log in
+          Sign in to save history
         </Link>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-5 py-8 md:px-8">
-      <h1 className="text-2xl font-semibold tracking-tight text-foreground">Investigation History</h1>
-      <p className="mt-1 text-muted-foreground">Every investigation you've run, saved to your account.</p>
+    <PageShell width="3xl">
+      <PageHeader
+        title="Investigation History"
+        subtitle="Every investigation you've run, saved to your account."
+      />
 
       {investigations.length === 0 && (
-        <p className="mt-8 text-sm text-muted-foreground">
-          No investigations yet. Run one from the Investigate page.
-        </p>
+        <EmptyState
+          title="No checks saved yet"
+          body="When you investigate a seller while signed in, it shows up here so you can come back to it."
+          actionTo="/app"
+          actionLabel="Check a seller"
+        />
       )}
 
       <div className="mt-6 space-y-4">
@@ -115,7 +127,7 @@ function HistoryPage() {
           );
         })}
       </div>
-    </div>
+    </PageShell>
   );
 }
 

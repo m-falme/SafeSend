@@ -1,5 +1,7 @@
 import { TrendingUp } from "lucide-react";
 import Skeleton from "../components/Skeleton";
+import { PageHeader, PageShell } from "../components/PageHeader";
+import EmptyState from "../components/EmptyState";
 import { useCachedFetch } from "../hooks/useCachedFetch";
 
 const RISK_COLORS = {
@@ -70,44 +72,42 @@ function InsightsPage() {
   const { data, loading, error } = useCachedFetch("insights", "http://127.0.0.1:8000/insights");
 
   const header = (
-    <>
-      <h1 className="text-2xl font-semibold tracking-tight text-foreground">Insights</h1>
-      <p className="mt-1 text-muted-foreground">
-        A snapshot of what SafeSend has learned from the community so far.
-      </p>
-    </>
+    <PageHeader
+      title="Insights"
+      subtitle="A snapshot of what SafeSend has learned from the community so far."
+    />
   );
 
   if (loading) {
     return (
-      <div className="mx-auto w-full max-w-5xl px-5 py-8 md:px-8">
+      <PageShell>
         {header}
         <InsightsSkeleton />
-      </div>
+      </PageShell>
     );
   }
 
   if (error || !data) {
     return (
-      <div className="mx-auto w-full max-w-5xl px-5 py-8 md:px-8">
+      <PageShell>
         {header}
         <p className="mt-6 text-sm text-danger">
           We couldn't load the insights just now. Please refresh to try again.
         </p>
-      </div>
+      </PageShell>
     );
   }
 
   const { total_reports, unique_sellers, confidence, risk_distribution, most_reported } = data;
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-5 py-8 md:px-8">
+    <PageShell>
       {header}
 
       <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
         <StatCard label="Total reports" value={total_reports} />
-        <StatCard label="Sellers flagged" value={unique_sellers} />
-        <StatCard label="Confidence" value={confidence} accent />
+        <StatCard label="Sellers in the directory" value={unique_sellers} />
+        <StatCard label="How sure we are" value={confidence} accent />
       </div>
 
       <div className="mt-8 grid gap-6 lg:grid-cols-[1.1fr_1fr]">
@@ -151,7 +151,12 @@ function InsightsPage() {
           </p>
 
           {most_reported.length === 0 && (
-            <p className="mt-4 text-sm text-muted-foreground">No data yet.</p>
+            <EmptyState
+              title="No repeats yet"
+              body="This list fills in when the same till or seller is reported more than once."
+              actionTo="/app/report"
+              actionLabel="Report a seller"
+            />
           )}
 
           <ul className="mt-4 divide-y divide-border">
@@ -170,7 +175,7 @@ function InsightsPage() {
           </ul>
         </div>
       </div>
-    </div>
+    </PageShell>
   );
 }
 

@@ -4,6 +4,7 @@ import { Flag, CheckCircle2 } from "lucide-react";
 import ScreenshotUpload from "../components/ScreenshotUpload";
 import { useDataCache } from "../context/DataCacheContext";
 import { useToast } from "../context/ToastContext";
+import { PageHeader, PageShell } from "../components/PageHeader";
 
 function ReportPage() {
   const { invalidate } = useDataCache();
@@ -45,6 +46,7 @@ function ReportPage() {
       invalidate("cases");
       invalidate("insights");
       invalidate("trending");
+      invalidate("sellers");
       if (data?.seller_id) invalidate(`seller:${data.seller_id}`);
 
       setSubmitted(true);
@@ -93,15 +95,17 @@ function ReportPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-xl px-5 py-10 md:px-8">
-      <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-        <Flag className="size-4" />
-        Help protect other buyers
-      </div>
-      <h1 className="mt-2 text-2xl font-semibold tracking-tight text-foreground">Report a Seller</h1>
-      <p className="mt-1.5 text-muted-foreground">
-        Had a bad experience? Your report helps the next buyer avoid the same seller.
-      </p>
+    <PageShell width="xl">
+      <PageHeader
+        kicker={
+          <span className="inline-flex items-center gap-2">
+            <Flag className="size-4" />
+            Help protect other buyers
+          </span>
+        }
+        title="Report a Seller"
+        subtitle="Had a bad experience? Your report helps the next buyer avoid the same seller."
+      />
 
       <form onSubmit={handleSubmit} className="mt-7 flex flex-col gap-4 rounded-2xl border border-border bg-card p-6">
         <Field label="M-Pesa till number">
@@ -129,7 +133,10 @@ function ReportPage() {
             className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground outline-none focus:ring-2 focus:ring-ring/50"
           />
         </Field>
-        <Field label="Screenshot evidence (optional)" as="div">
+        <Field label="Chat screenshot (optional)" as="div">
+          <p className="mb-2 text-sm font-normal normal-case tracking-normal text-muted-foreground">
+            We read the text from the image so it becomes part of the report. You do not have to retype the chat.
+          </p>
           <ScreenshotUpload
             onTextExtracted={(text) => setExtractedText(text)}
             onImageUploaded={(url) => setScreenshotUrl(url)}
@@ -144,7 +151,7 @@ function ReportPage() {
           {submitting ? "Submitting..." : "Submit Report"}
         </button>
       </form>
-    </div>
+    </PageShell>
   );
 }
 

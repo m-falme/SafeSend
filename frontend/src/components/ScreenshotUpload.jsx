@@ -2,6 +2,7 @@ import { useState, useRef } from "react";
 import axios from "axios";
 import { Upload } from "lucide-react";
 import { useToast } from "../context/ToastContext";
+import { API_BASE_URL } from "../lib/api";
 
 function ScreenshotUpload({ onTextExtracted, onImageUploaded }) {
   const { error: toastError } = useToast();
@@ -21,7 +22,7 @@ function ScreenshotUpload({ onTextExtracted, onImageUploaded }) {
     fileFormData.append("file", file);
 
     try {
-      const response = await axios.post("http://127.0.0.1:8000/extract-text", fileFormData, {
+      const response = await axios.post(`${API_BASE_URL}/extract-text`, fileFormData, {
         headers: { "Content-Type": "multipart/form-data" },
         timeout: 45000,
       });

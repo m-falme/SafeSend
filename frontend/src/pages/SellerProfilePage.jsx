@@ -3,7 +3,10 @@ import Skeleton from "../components/Skeleton";
 import { PageShell } from "../components/PageHeader";
 import EmptyState from "../components/EmptyState";
 import BackButton from "../components/BackButton";
+import IdentityBadge from "../components/IdentityBadge";
+import VerifyBusinessCard from "../components/VerifyBusinessCard";
 import { useCachedFetch } from "../hooks/useCachedFetch";
+import { API_BASE_URL } from "../lib/api";
 import {
   ShieldCheck,
   ShieldAlert,
@@ -106,7 +109,7 @@ function SellerProfilePage() {
     data: seller,
     loading,
     error,
-  } = useCachedFetch(`seller:${sellerId}`, `http://127.0.0.1:8000/sellers/${sellerId}`);
+  } = useCachedFetch(`seller:${sellerId}`, `${API_BASE_URL}/sellers/${sellerId}`);
 
   if (loading) {
     return <SellerProfileSkeleton />;
@@ -143,6 +146,11 @@ function SellerProfilePage() {
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">
             {seller.business_name || "Unknown business"}
           </h1>
+          {seller.is_verified && (
+            <div className="mt-2">
+              <IdentityBadge verified listedName={seller.listed_name} />
+            </div>
+          )}
           <p className="mt-1 flex flex-wrap items-center gap-x-2 text-muted-foreground">
             <span>{seller.instagram_handle || "no handle"}</span>
             <span className="text-border">·</span>
@@ -183,6 +191,12 @@ function SellerProfilePage() {
           </p>
           <p className="mt-3 text-sm text-muted-foreground">
             This is here to help you decide — the final call is always yours.
+            {seller.is_verified && (
+              <>
+                {" "}
+                Identity verified means a name was reviewed for this listing. It is not a safety rating.
+              </>
+            )}
           </p>
         </div>
       </section>
@@ -218,6 +232,8 @@ function SellerProfilePage() {
           </ul>
         </section>
       )}
+
+      <VerifyBusinessCard sellerId={sellerId} alreadyVerified={Boolean(seller.is_verified)} />
 
       {/* Reports */}
       <section className="mt-10">

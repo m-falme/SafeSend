@@ -5,7 +5,9 @@ import SearchBar from "../components/SearchBar";
 import Skeleton from "../components/Skeleton";
 import { PageHeader, PageShell } from "../components/PageHeader";
 import EmptyState from "../components/EmptyState";
+import IdentityBadge from "../components/IdentityBadge";
 import { useCachedFetch } from "../hooks/useCachedFetch";
+import { API_BASE_URL } from "../lib/api";
 
 const FILTERS = [
   { key: "all", label: "All" },
@@ -36,7 +38,7 @@ function CaseCardSkeleton() {
 
 function CaseReportsPage() {
   const [activeFilter, setActiveFilter] = useState("all");
-  const { data, loading, error } = useCachedFetch("cases", "http://127.0.0.1:8000/cases");
+  const { data, loading, error } = useCachedFetch("cases", `${API_BASE_URL}/cases`);
   const cases = data || [];
 
   const filteredCases =
@@ -96,12 +98,18 @@ function CaseReportsPage() {
               to={`/app/sellers/${c.seller_id}`}
               className="rounded-2xl border border-border bg-card p-5 transition-colors hover:border-primary/40"
             >
-              <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${meta.soft} ${meta.text} ${meta.ring}`}>
-                <Icon className="size-3.5" />
-                {meta.label}
-              </span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${meta.soft} ${meta.text} ${meta.ring}`}>
+                  <Icon className="size-3.5" />
+                  {meta.label}
+                </span>
+                <IdentityBadge verified={c.is_verified} listedName={c.listed_name} compact />
+              </div>
 
               <p className="mt-3 font-semibold text-foreground">{c.business || "Unknown business"}</p>
+              {c.is_verified && c.listed_name && (
+                <p className="text-xs text-muted-foreground">Listed as {c.listed_name}</p>
+              )}
               <p className="font-mono text-xs text-muted-foreground">
                 {c.handle || "no handle"} · Till {c.till || "N/A"}
               </p>

@@ -1,9 +1,11 @@
 import { Link } from "react-router-dom";
 import { TrendingUp } from "lucide-react";
 import { useCachedFetch } from "../hooks/useCachedFetch";
+import IdentityBadge from "./IdentityBadge";
+import { API_BASE_URL } from "../lib/api";
 
 function TrendingTicker() {
-  const { data } = useCachedFetch("trending", "http://127.0.0.1:8000/trending");
+  const { data } = useCachedFetch("trending", `${API_BASE_URL}/trending`);
   const items = data || [];
 
   if (items.length === 0) return null;
@@ -29,6 +31,7 @@ function TrendingTicker() {
               <TrendingUp className="size-3.5 text-primary" />
               {item.business_name || "Unknown"} · Till {item.till_number || "N/A"}
               <span className="text-muted-foreground">{item.report_count} reports</span>
+              <IdentityBadge verified={item.is_verified} listedName={item.listed_name} compact />
             </Link>
           ))}
         </div>

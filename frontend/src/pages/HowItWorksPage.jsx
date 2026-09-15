@@ -35,9 +35,10 @@ function HowItWorksPage() {
         </Section>
         <Section title="Checking is free">
           <p>
-            Buyers never pay to investigate. If we later offer a Verified badge for sellers, that is a
-            separate, optional step for the seller — and while we are building it, any payment in the
-            product is a sandbox demo. No real money moves through SafeSend.
+            Buyers never pay to investigate. Sellers can optionally apply for Identity verified: a 200
+            KES M-Pesa payment, then a review of the legal name and ID against this listing. The badge
+            lists that name. It does not mean the seller is safe to pay — reports and the trust score
+            still stand.
           </p>
         </Section>
         <CheckCta />

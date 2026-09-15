@@ -2,6 +2,8 @@ import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import axios from "axios";
 import { Search } from "lucide-react";
+import IdentityBadge from "./IdentityBadge";
+import { API_BASE_URL } from "../lib/api";
 
 function SearchBar({ placeholder = "Search by name, till number, phone, or handle", maxWidth = "480px" }) {
   const [query, setQuery] = useState("");
@@ -18,7 +20,7 @@ function SearchBar({ placeholder = "Search by name, till number, phone, or handl
     const controller = new AbortController();
     const timer = setTimeout(() => {
       axios
-        .get(`http://127.0.0.1:8000/search?q=${encodeURIComponent(query)}`, {
+        .get(`${API_BASE_URL}/search?q=${encodeURIComponent(query)}`, {
           signal: controller.signal,
           timeout: 8000,
         })
@@ -62,9 +64,13 @@ function SearchBar({ placeholder = "Search by name, till number, phone, or handl
                 onClick={() => setQuery("")}
                 className="block border-b border-border px-3.5 py-2.5 last:border-b-0 hover:bg-accent"
               >
-                <div className="text-sm font-medium text-foreground">{s.business_name || "Unknown"}</div>
+                <div className="flex items-center gap-2">
+                  <div className="text-sm font-medium text-foreground">{s.business_name || "Unknown"}</div>
+                  <IdentityBadge verified={s.is_verified} listedName={s.listed_name} compact />
+                </div>
                 <div className="font-mono text-xs text-muted-foreground">
                   Till {s.till_number || "N/A"} · {s.report_count} report{s.report_count !== 1 ? "s" : ""}
+                  {s.is_verified && s.listed_name ? ` · ${s.listed_name}` : ""}
                 </div>
               </Link>
             ))}

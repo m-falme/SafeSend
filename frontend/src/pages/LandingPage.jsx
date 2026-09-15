@@ -11,6 +11,8 @@ import {
 import SiteHeader from "../components/SiteHeader";
 import SiteFooter from "../components/SiteFooter";
 import SearchBar from "../components/SearchBar";
+import IdentityBadge from "../components/IdentityBadge";
+import { API_BASE_URL } from "../lib/api";
 
 const steps = [
   {
@@ -34,8 +36,8 @@ function LandingPage() {
   const navigate = useNavigate();
   // Same keys the app pages use, so arriving from the landing page warms
   // the cache for /app/insights and the trending ticker.
-  const { data: insights } = useCachedFetch("insights", "http://127.0.0.1:8000/insights");
-  const { data: trendingData } = useCachedFetch("trending", "http://127.0.0.1:8000/trending");
+  const { data: insights } = useCachedFetch("insights", `${API_BASE_URL}/insights`);
+  const { data: trendingData } = useCachedFetch("trending", `${API_BASE_URL}/trending`);
   const trending = (trendingData || []).slice(0, 4);
 
   return (
@@ -180,11 +182,15 @@ function LandingPage() {
                   <li key={s.id} className="flex items-center gap-4 py-3.5">
                     <span className="w-4 font-mono text-sm text-muted-foreground">{i + 1}</span>
                     <div className="min-w-0 flex-1">
-                      <Link to={`/app/sellers/${s.id}`} className="truncate font-medium text-foreground hover:text-primary block">
-                        {s.business_name || "Unknown"}
-                      </Link>
+                      <div className="flex min-w-0 items-center gap-2">
+                        <Link to={`/app/sellers/${s.id}`} className="truncate font-medium text-foreground hover:text-primary">
+                          {s.business_name || "Unknown"}
+                        </Link>
+                        <IdentityBadge verified={s.is_verified} listedName={s.listed_name} compact />
+                      </div>
                       <p className="truncate text-sm text-muted-foreground">
                         Till {s.till_number} · {s.report_count} checks
+                        {s.is_verified && s.listed_name ? ` · ${s.listed_name}` : ""}
                       </p>
                     </div>
                   </li>

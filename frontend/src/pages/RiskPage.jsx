@@ -36,6 +36,14 @@ function RiskPage() {
             not been reviewed. Treat it as one person's account, not as confirmed fact.
           </p>
         </Section>
+        <Section title="Identity verified">
+          <p>
+            Identity verified means someone paid 200 KES and an admin matched a legal name and ID to
+            this listing. You will see the listed name. You will not see the ID number or photo. The
+            badge is not a safety rating — a verified seller can still have reports, and an unverified
+            seller can still be honest.
+          </p>
+        </Section>
         <Section title="What SafeSend will not do">
           <p>
             We will not call someone a scammer as a legal conclusion. We will not hold your payment or

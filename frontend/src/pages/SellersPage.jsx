@@ -5,7 +5,9 @@ import SearchBar from "../components/SearchBar";
 import Skeleton from "../components/Skeleton";
 import { PageHeader, PageShell } from "../components/PageHeader";
 import EmptyState from "../components/EmptyState";
+import IdentityBadge from "../components/IdentityBadge";
 import { useCachedFetch } from "../hooks/useCachedFetch";
+import { API_BASE_URL } from "../lib/api";
 
 const FILTERS = [
   { key: "all", label: "All" },
@@ -34,7 +36,7 @@ function SellerCardSkeleton() {
 
 function SellersPage() {
   const [activeFilter, setActiveFilter] = useState("all");
-  const { data, loading, error } = useCachedFetch("sellers", "http://127.0.0.1:8000/sellers");
+  const { data, loading, error } = useCachedFetch("sellers", `${API_BASE_URL}/sellers`);
   const sellers = data || [];
 
   const filtered =
@@ -85,11 +87,17 @@ function SellersPage() {
               to={`/app/sellers/${s.id}`}
               className="rounded-2xl border border-border bg-card p-5 transition-colors hover:border-primary/40"
             >
-              <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${meta.soft} ${meta.text} ${meta.ring}`}>
-                <Icon className="size-3.5" />
-                {meta.label}
-              </span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${meta.soft} ${meta.text} ${meta.ring}`}>
+                  <Icon className="size-3.5" />
+                  {meta.label}
+                </span>
+                <IdentityBadge verified={s.is_verified} listedName={s.listed_name} compact />
+              </div>
               <p className="mt-3 font-semibold text-foreground">{s.business_name || "Unknown business"}</p>
+              {s.is_verified && s.listed_name && (
+                <p className="text-xs text-muted-foreground">Listed as {s.listed_name}</p>
+              )}
               <p className="font-mono text-xs text-muted-foreground">
                 {s.instagram_handle || "no handle"} · Till {s.till_number || "N/A"}
               </p>

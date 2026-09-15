@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect } from "react";
 import axios from "axios";
+import { API_BASE_URL } from "../lib/api";
 
 const AuthContext = createContext(null);
 
@@ -17,7 +18,7 @@ export function AuthProvider({ children }) {
     const controller = new AbortController();
 
     axios
-      .get("http://127.0.0.1:8000/me", {
+      .get(`${API_BASE_URL}/me`, {
         headers: { Authorization: `Bearer ${token}` },
         signal: controller.signal,
         timeout: 8000,
@@ -36,7 +37,7 @@ export function AuthProvider({ children }) {
   }, [token]);
 
   const login = async (email, password) => {
-    const response = await axios.post("http://127.0.0.1:8000/login", { email, password });
+    const response = await axios.post(`${API_BASE_URL}/login`, { email, password });
     const newToken = response.data.access_token;
     localStorage.setItem("safesend_token", newToken);
     setToken(newToken);
@@ -44,7 +45,7 @@ export function AuthProvider({ children }) {
   };
 
   const register = async (email, password) => {
-    const response = await axios.post("http://127.0.0.1:8000/register", { email, password });
+    const response = await axios.post(`${API_BASE_URL}/register`, { email, password });
     const newToken = response.data.access_token;
     localStorage.setItem("safesend_token", newToken);
     setToken(newToken);

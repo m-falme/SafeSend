@@ -192,12 +192,11 @@ Walk every screen for §9.2's plain-language rule. Give every empty state a next
 
 ## Then: Checkpoint 6 (Seller Verification)
 
-Unchanged from the Implementation Guide. Running A–C first means the verification UI — badges, the sandbox payment screen — gets built on a working mobile layout, a real theme system, and a settled visual language, instead of being retrofitted afterwards.
+**Identity verified** means an admin reviewed a named application (legal name, national ID, photo) after a 200 KES M-Pesa STK, then listed that name on the seller. It does **not** mean safe to buy from. Reports and the trust score stay visible.
 
-Two constraints from System Design §8.2 carry into that UI and are repeated here because they are easy to erode during a visual polish pass:
+Public artifact: badge + **listed name**. We do not keep a national-ID vault, do not show IDs to buyers or reporters, and we drop the ID photo after approve/reject (last-4 + hash only).
 
-- The sandbox payment screen must be **unambiguously labelled as a sandbox**. Making the flow *feel* real and polished is the goal; making it *look like real money is moving* without saying otherwise is not.
-- Approval stays **manual**. No auto-approve on callback.
+STK stays on the Verify screen. No “demo” wording in the product. Approval is a hidden review page (login + approve key) — not automatic on payment.
 
 ---
 

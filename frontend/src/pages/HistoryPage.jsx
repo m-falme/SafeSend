@@ -5,6 +5,7 @@ import Skeleton from "../components/Skeleton";
 import { PageHeader, PageShell } from "../components/PageHeader";
 import EmptyState from "../components/EmptyState";
 import { useCachedFetch } from "../hooks/useCachedFetch";
+import { API_BASE_URL } from "../lib/api";
 
 const RISK_META = {
   "High Risk": { text: "text-danger", soft: "bg-danger-soft", ring: "ring-danger/20", icon: ShieldAlert },
@@ -40,7 +41,7 @@ function HistoryPage() {
   // from cache to the next account signed in during the same session.
   const { data, loading } = useCachedFetch(
     `my-investigations:${token}`,
-    token ? "http://127.0.0.1:8000/my-investigations" : null,
+    token ? `${API_BASE_URL}/my-investigations` : null,
     { headers: { Authorization: `Bearer ${token}` } }
   );
   const investigations = data || [];

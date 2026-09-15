@@ -37,6 +37,7 @@ const SafetyPage = lazy(() => import("./pages/SafetyPage"));
 const RiskPage = lazy(() => import("./pages/RiskPage"));
 const AboutPage = lazy(() => import("./pages/AboutPage"));
 const ContactPage = lazy(() => import("./pages/ContactPage"));
+const ReviewVerificationsPage = lazy(() => import("./pages/ReviewVerificationsPage"));
 
 function App() {
   return (
@@ -298,6 +299,7 @@ function AppShell() {
                   <Route path="report" element={<ReportPage />} />
                   <Route path="history" element={<HistoryPage />} />
                   <Route path="sellers/:sellerId" element={<SellerProfilePage />} />
+                  <Route path="review-verifications" element={<ReviewVerificationsPage />} />
                   <Route path="*" element={<NotFoundPage />} />
                 </Routes>
               </RouteErrorBoundary>

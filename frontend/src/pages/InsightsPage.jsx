@@ -3,6 +3,7 @@ import Skeleton from "../components/Skeleton";
 import { PageHeader, PageShell } from "../components/PageHeader";
 import EmptyState from "../components/EmptyState";
 import { useCachedFetch } from "../hooks/useCachedFetch";
+import { API_BASE_URL } from "../lib/api";
 
 const RISK_COLORS = {
   high: "bg-danger",
@@ -69,7 +70,7 @@ function InsightsSkeleton() {
 }
 
 function InsightsPage() {
-  const { data, loading, error } = useCachedFetch("insights", "http://127.0.0.1:8000/insights");
+  const { data, loading, error } = useCachedFetch("insights", `${API_BASE_URL}/insights`);
 
   const header = (
     <PageHeader

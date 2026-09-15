@@ -27,8 +27,8 @@ function AboutPage() {
         <Section title="What we are not">
           <p>
             We are not a bank, not M-Pesa, and not an escrow service. SafeSend does not hold, move, or
-            release anyone's purchase money. Seller verification, when it ships, is a badge a seller can
-            request — and during this build, any payment step is sandbox-only, with no real funds.
+            release anyone's purchase money. Identity verified is a reviewed name on a listing, not a
+            promise that the seller is safe to pay.
           </p>
         </Section>
         <Section title="Who it is for">

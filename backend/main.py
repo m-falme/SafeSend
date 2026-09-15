@@ -1,9 +1,11 @@
 import json
 import os
 import io
+import hmac
+import hashlib
 from datetime import datetime, timezone
 
-from fastapi import FastAPI, Depends, HTTPException, UploadFile, File
+from fastapi import FastAPI, Depends, HTTPException, UploadFile, File, Header
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from dotenv import load_dotenv
@@ -234,13 +236,35 @@ class ReportInput(BaseModel):
 class VerificationRequestInput(BaseModel):
     seller_id: int
     contact_phone: str
+    full_name: str
+    id_number: str
+    id_document_url: str = ""
+    id_document_public_id: str = ""
 
 
 class VerificationStkInput(BaseModel):
     verification_request_id: int
 
 
-SANDBOX_VERIFICATION_AMOUNT = 1
+class VerificationApproveInput(BaseModel):
+    verification_request_id: int
+    review_note: str = ""
+
+
+SANDBOX_VERIFICATION_AMOUNT = 200
+
+
+def _require_approve_key(x_approve_key: str | None = Header(default=None)):
+    """Manual approval is not a public action. The key lives only in .env."""
+    expected = (os.getenv("VERIFICATION_APPROVE_KEY") or "").strip()
+    if not expected:
+        raise HTTPException(
+            status_code=503,
+            detail="VERIFICATION_APPROVE_KEY is not set. Approval is disabled until it is.",
+        )
+    if not x_approve_key or not hmac.compare_digest(x_approve_key, expected):
+        raise HTTPException(status_code=403, detail="Not allowed to approve verification")
+    return True
 
 
 def _require_login(current_user: User | None) -> User:
@@ -249,19 +273,59 @@ def _require_login(current_user: User | None) -> User:
     return current_user
 
 
+def _digits_only(value: str) -> str:
+    return "".join(ch for ch in (value or "") if ch.isdigit())
+
+
+def _id_hash(id_number: str) -> str:
+    return hashlib.sha256(_digits_only(id_number).encode()).hexdigest()
+
+
+def _seller_public_identity(seller: Seller) -> dict:
+    return {
+        "is_verified": bool(seller.is_verified),
+        "verified_at": seller.verified_at.isoformat() if seller.verified_at else None,
+        "listed_name": seller.listed_name if seller.is_verified else None,
+    }
+
+
+def _dominant_from_reports(reports) -> tuple[dict, str]:
+    risk_counts = {"high": 0, "medium": 0, "clean": 0, "unverified": 0}
+    for r in reports:
+        level = (r.risk_level or "unverified").lower()
+        if level in risk_counts:
+            risk_counts[level] += 1
+    dominant = "unverified" if not reports else max(risk_counts, key=risk_counts.get)
+    if not any(risk_counts.values()):
+        dominant = "unverified"
+    return risk_counts, dominant
+
+
+def _drop_id_document(row: VerificationRequest):
+    public_id = row.id_document_public_id
+    if public_id:
+        try:
+            cloudinary.uploader.destroy(public_id)
+        except Exception as e:
+            print(f"Cloudinary destroy failed: {e}")
+    row.id_document_url = None
+    row.id_document_public_id = None
+    row.id_number = None
+
+
 def _verification_payload(row: VerificationRequest) -> dict:
     return {
         "id": row.id,
         "seller_id": row.seller_id,
         "contact_phone": row.contact_phone,
+        "full_name": row.full_name,
+        "id_last4": row.id_last4,
         "status": row.status,
         "amount": row.amount,
         "mpesa_checkout_request_id": row.mpesa_checkout_request_id,
         "mpesa_receipt": row.mpesa_receipt,
         "created_at": row.created_at.isoformat() if row.created_at else None,
         "resolved_at": row.resolved_at.isoformat() if row.resolved_at else None,
-        "sandbox": True,
-        "note": "Sandbox payment — no real money is charged",
     }
 
 
@@ -463,6 +527,8 @@ def get_trending(db: Session = Depends(get_db)):
             "business_name": seller_info[sid].business_name,
             "till_number": seller_info[sid].till_number,
             "report_count": count,
+            "is_verified": bool(seller_info[sid].is_verified),
+            "listed_name": seller_info[sid].listed_name if seller_info[sid].is_verified else None,
         }
         for sid, count in ranked
     ]    
@@ -523,6 +589,8 @@ def get_cases(db: Session = Depends(get_db)):
             "location": seller.pickup_location if seller else None,
             "summary": report.description,
             "risk": report.risk_level,
+            "is_verified": bool(seller.is_verified) if seller else False,
+            "listed_name": seller.listed_name if seller and seller.is_verified else None,
         })
     return result
 
@@ -631,6 +699,7 @@ def list_sellers(db: Session = Depends(get_db)):
             "report_count": len(reports),
             "dominant_risk": dominant if any(risk_counts.values()) else "unverified",
             "trust_score": compute_seller_trust_score(risk_counts),
+            **_seller_public_identity(seller),
         })
 
     directory.sort(key=lambda s: s["report_count"], reverse=True)
@@ -666,6 +735,7 @@ def get_seller_profile(seller_id: int, db: Session = Depends(get_db)):
         "total_reports": len(reports),
         "risk_distribution": risk_counts,
         "trust_score": compute_seller_trust_score(risk_counts),
+        **_seller_public_identity(seller),
         "reports": [
             {
                 "id": r.id,
@@ -729,6 +799,7 @@ def search_sellers(q: str, db: Session = Depends(get_db)):
             "till_number": s.till_number,
             "instagram_handle": s.instagram_handle,
             "report_count": len(s.reports),
+            **_seller_public_identity(s),
         }
         for s in sellers
     ]
@@ -747,6 +818,17 @@ def create_verification_request(
     if seller.is_verified:
         raise HTTPException(status_code=400, detail="This seller is already verified")
 
+    name = _clean(data.full_name)
+    if len(name) < 3:
+        raise HTTPException(status_code=400, detail="Enter the legal name as it appears on the ID")
+
+    id_digits = _digits_only(data.id_number)
+    if len(id_digits) < 6:
+        raise HTTPException(status_code=400, detail="Enter a valid national ID number")
+
+    if not _clean(data.id_document_url):
+        raise HTTPException(status_code=400, detail="Upload a photo of the ID")
+
     try:
         phone = normalize_msisdn(data.contact_phone)
     except ValueError as exc:
@@ -758,6 +840,12 @@ def create_verification_request(
         contact_phone=phone,
         status="pending",
         amount=SANDBOX_VERIFICATION_AMOUNT,
+        full_name=name,
+        id_number=id_digits,
+        id_last4=id_digits[-4:],
+        id_hash=_id_hash(id_digits),
+        id_document_url=_clean(data.id_document_url),
+        id_document_public_id=_clean(data.id_document_public_id) or None,
     )
     db.add(row)
     db.commit()
@@ -831,18 +919,161 @@ def mpesa_sandbox_callback(payload: dict, db: Session = Depends(get_db)):
 
     result_code = callback.get("ResultCode")
     items = ((callback.get("CallbackMetadata") or {}).get("Item")) or []
-    now = datetime.now(timezone.utc)
 
     if result_code in (0, "0"):
         row.status = "payment_confirmed"
         row.mpesa_receipt = _callback_item(items, "MpesaReceiptNumber")
-        row.resolved_at = now
     else:
         row.status = "rejected"
-        row.resolved_at = now
+        row.resolved_at = datetime.now(timezone.utc)
+        _drop_id_document(row)
 
     db.commit()
     return {"ResultCode": 0, "ResultDesc": "Accepted"}
+
+
+@app.post("/verification/id-document")
+async def upload_id_document(
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),
+):
+    _require_login(current_user)
+    image_bytes = await file.read()
+    if not image_bytes:
+        raise HTTPException(status_code=400, detail="Choose a photo of the ID")
+    try:
+        upload_result = cloudinary.uploader.upload(
+            io.BytesIO(image_bytes),
+            folder="safesend_id_docs",
+        )
+    except Exception:
+        raise HTTPException(status_code=503, detail="Could not store the ID photo. Try again.")
+    return {
+        "image_url": upload_result.get("secure_url"),
+        "public_id": upload_result.get("public_id"),
+    }
+
+
+@app.get("/verification/queue")
+def verification_review_queue(
+    db: Session = Depends(get_db),
+    _: bool = Depends(_require_approve_key),
+):
+    rows = (
+        db.query(VerificationRequest)
+        .options(joinedload(VerificationRequest.seller).selectinload(Seller.reports))
+        .filter(VerificationRequest.status == "payment_confirmed")
+        .order_by(VerificationRequest.created_at.desc())
+        .all()
+    )
+    queue = []
+    for row in rows:
+        seller = row.seller
+        reports = seller.reports if seller else []
+        risk_counts, dominant = _dominant_from_reports(reports)
+        queue.append({
+            **_verification_payload(row),
+            "id_number": row.id_number,
+            "id_document_url": row.id_document_url,
+            "business_name": seller.business_name if seller else None,
+            "till_number": seller.till_number if seller else None,
+            "phone_number": seller.phone_number if seller else None,
+            "report_count": len(reports),
+            "dominant_risk": dominant,
+            "high_risk_reports": risk_counts.get("high", 0),
+        })
+    return queue
+
+
+@app.post("/verification/approve")
+def approve_verification(
+    data: VerificationApproveInput,
+    db: Session = Depends(get_db),
+    _: bool = Depends(_require_approve_key),
+):
+    """Payment confirmed does not grant the badge by itself."""
+    row = (
+        db.query(VerificationRequest)
+        .filter(VerificationRequest.id == data.verification_request_id)
+        .first()
+    )
+    if not row:
+        raise HTTPException(status_code=404, detail="Verification request not found")
+    if row.status != "payment_confirmed":
+        raise HTTPException(
+            status_code=400,
+            detail=f"Only payment_confirmed requests can be approved (currently '{row.status}')",
+        )
+
+    seller = db.query(Seller).filter(Seller.id == row.seller_id).first()
+    if not seller:
+        raise HTTPException(status_code=404, detail="Seller not found")
+
+    now = datetime.now(timezone.utc)
+    row.status = "approved"
+    row.resolved_at = now
+    row.review_note = _clean(data.review_note) or None
+    seller.is_verified = True
+    seller.verified_at = now
+    seller.listed_name = row.full_name
+    _drop_id_document(row)
+    db.commit()
+    db.refresh(row)
+    db.refresh(seller)
+
+    payload = _verification_payload(row)
+    payload["is_verified"] = True
+    payload["listed_name"] = seller.listed_name
+    return payload
+
+
+@app.post("/verification/reject")
+def reject_verification(
+    data: VerificationApproveInput,
+    db: Session = Depends(get_db),
+    _: bool = Depends(_require_approve_key),
+):
+    row = (
+        db.query(VerificationRequest)
+        .filter(VerificationRequest.id == data.verification_request_id)
+        .first()
+    )
+    if not row:
+        raise HTTPException(status_code=404, detail="Verification request not found")
+    if row.status not in ("payment_confirmed", "payment_initiated", "pending"):
+        raise HTTPException(
+            status_code=400,
+            detail=f"Cannot reject from status '{row.status}'",
+        )
+
+    row.status = "rejected"
+    row.resolved_at = datetime.now(timezone.utc)
+    row.review_note = _clean(data.review_note) or None
+    _drop_id_document(row)
+    db.commit()
+    db.refresh(row)
+    return _verification_payload(row)
+
+
+@app.get("/verification/for-seller/{seller_id}")
+def verification_for_seller(
+    seller_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    user = _require_login(current_user)
+    row = (
+        db.query(VerificationRequest)
+        .filter(
+            VerificationRequest.seller_id == seller_id,
+            VerificationRequest.requested_by_user_id == user.id,
+        )
+        .order_by(VerificationRequest.created_at.desc())
+        .first()
+    )
+    if not row:
+        return None
+    return _verification_payload(row)
 
 
 @app.get("/verification/{request_id}")

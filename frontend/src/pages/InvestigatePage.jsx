@@ -9,6 +9,7 @@ import { PageShell } from "../components/PageHeader";
 import { useAuth } from "../context/AuthContext";
 import { useDataCache } from "../context/DataCacheContext";
 import { useToast } from "../context/ToastContext";
+import { API_BASE_URL } from "../lib/api";
 
 function InvestigatePage() {
   const { token } = useAuth();
@@ -61,7 +62,7 @@ function InvestigatePage() {
       };
       // Without this header the backend treats every investigation as
       // anonymous, so it never reaches the signed-in user's History.
-      const response = await axios.post("http://127.0.0.1:8000/analyze", payload, {
+      const response = await axios.post(`${API_BASE_URL}/analyze`, payload, {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
         signal: controller.signal,
         timeout: 90000,

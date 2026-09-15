@@ -5,6 +5,7 @@ import ScreenshotUpload from "../components/ScreenshotUpload";
 import { useDataCache } from "../context/DataCacheContext";
 import { useToast } from "../context/ToastContext";
 import { PageHeader, PageShell } from "../components/PageHeader";
+import { API_BASE_URL } from "../lib/api";
 
 function ReportPage() {
   const { invalidate } = useDataCache();
@@ -38,7 +39,7 @@ function ReportPage() {
           : formData.what_happened,
         screenshot_url: screenshotUrl || "",
       };
-      const { data } = await axios.post("http://127.0.0.1:8000/report", payload);
+      const { data } = await axios.post(`${API_BASE_URL}/report`, payload);
 
       // A new report changes the case list, the aggregate stats, and possibly
       // the trending ranking. Drop all three so they refetch instead of

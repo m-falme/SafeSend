@@ -6,7 +6,7 @@ const STAGES = [
   "Checking reports",
   "Reviewing evidence",
   "Comparing identifiers",
-  "Waiting for Gemma",
+  "Preparing your assessment",
 ];
 
 const STAGE_MS = 1600;

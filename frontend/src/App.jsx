@@ -175,7 +175,7 @@ function SidebarControls({ collapsed = false, onNavigate }) {
         <div className="rounded-xl border border-sidebar-border bg-card p-3">
           <p className="text-xs font-medium text-foreground">SafeSend Kenya</p>
           <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-            Built with Gemma 4 to help Kenyans verify sellers before sending money.
+            Check a seller against community reports before you send money.
           </p>
         </div>
       )}

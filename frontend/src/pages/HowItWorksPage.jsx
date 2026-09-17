@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import PublicLayout from "../components/PublicLayout";
 import { Article, Section, CheckCta } from "../components/Article";
 
@@ -35,10 +36,32 @@ function HowItWorksPage() {
         </Section>
         <Section title="Checking is free">
           <p>
-            Buyers never pay to investigate. Sellers can optionally apply for Identity verified: a 200
-            KES M-Pesa payment, then a review of the legal name and ID against this listing. The badge
-            lists that name. It does not mean the seller is safe to pay — reports and the trust score
-            still stand.
+            Buyers never pay to investigate. You can run a check without an account. Sign in only if you
+            want SafeSend to keep those checks in History.
+          </p>
+        </Section>
+        <Section title="What Identity verified means">
+          <p>
+            Identity verified is optional, and it is for sellers. Someone applies on a shop listing, pays
+            200 KES from an M-Pesa number they control, and a reviewer matches their legal name and
+            national ID to that listing. The profile then shows that name. You will not see their ID
+            number or photo.
+          </p>
+          <p>
+            The point is ownership, not a safety stamp: this shop is tied to a person and a registered
+            number, so they can be held to account for what they sold — not hidden behind a new handle.
+            SafeSend does not recover money or take anyone to court. A verified seller can still have
+            reports, and an unverified seller can still be honest. Read the score and the reports, not
+            only the badge.
+          </p>
+        </Section>
+        <Section title="If you already lost money">
+          <p>
+            <Link to="/app/report" className="font-medium text-primary hover:underline">
+              Report the seller
+            </Link>
+            . That till, phone, or handle becomes part of the shared record the next buyer searches.
+            Checking looks at those reports; it does not move, hold, or refund anyone's payment.
           </p>
         </Section>
         <CheckCta />

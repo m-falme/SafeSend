@@ -26,9 +26,21 @@ function AboutPage() {
         </Section>
         <Section title="What we are not">
           <p>
-            We are not a bank, not M-Pesa, and not an escrow service. SafeSend does not hold, move, or
-            release anyone's purchase money. Identity verified is a reviewed name on a listing, not a
-            promise that the seller is safe to pay.
+            We are not a bank, not M-Pesa, not the police, and not an escrow service. SafeSend does not
+            hold, move, refund, or release anyone's purchase money. We do not prosecute sellers. Identity
+            verified is a reviewed name on a listing, not a promise that the seller is safe to pay.
+          </p>
+        </Section>
+        <Section title="What Identity verified is for">
+          <p>
+            A verified seller has claimed this shop in public: they paid 200 KES from an M-Pesa number
+            they control, and a reviewer matched their legal name and ID to the listing. Buyers see that
+            name. The shop is then tied to a person and a registered number, so there is someone to hold
+            to account — not just a handle that can disappear overnight.
+          </p>
+          <p>
+            That is still not a guarantee they will deliver. Reports and the trust score stay on the
+            profile. Checking stays free for buyers.
           </p>
         </Section>
         <Section title="Who it is for">

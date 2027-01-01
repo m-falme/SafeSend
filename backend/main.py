@@ -36,11 +36,42 @@ cloudinary.config(
 
 app = FastAPI()
 
+# Browsers enforce CORS: a page may only read this API if the response names
+# that page's origin. "*" let any website call SafeSend from a visitor's
+# browser. Restrict origins to the live site, local Vite, and this project's
+# Vercel previews. Override with ALLOWED_ORIGINS / ALLOWED_ORIGIN_REGEX.
+_DEFAULT_ALLOWED_ORIGINS = (
+    "https://safe-send-one.vercel.app,"
+    "http://localhost:5173,"
+    "http://127.0.0.1:5173"
+)
+# Preview and git URLs look like:
+#   https://safe-send-<hash>-<team>.vercel.app
+#   https://safe-send-git-<branch>-<team>.vercel.app
+_DEFAULT_ALLOWED_ORIGIN_REGEX = (
+    r"^https://safe-send(-[a-z0-9-]+)?-mburumark096-1422s-projects\.vercel\.app$"
+)
+
+
+def _parse_allowed_origins(raw: str | None) -> list[str]:
+    source = _DEFAULT_ALLOWED_ORIGINS if raw is None else raw
+    return [origin.strip() for origin in source.split(",") if origin.strip()]
+
+
+def _parse_allowed_origin_regex(raw: str | None) -> str | None:
+    if raw is None:
+        return _DEFAULT_ALLOWED_ORIGIN_REGEX
+    value = raw.strip()
+    return value or None
+
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=_parse_allowed_origins(os.getenv("ALLOWED_ORIGINS")),
+    allow_origin_regex=_parse_allowed_origin_regex(os.getenv("ALLOWED_ORIGIN_REGEX")),
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "X-Approve-Key"],
 )
 
 client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
